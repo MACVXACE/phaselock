@@ -1,0 +1,12 @@
+text                            #DDE3E9  bg=14.96  surface=14.04  surface-raised=12.67
+text-muted                      #8B96A1  bg= 6.42  surface= 6.03  surface-raised= 5.44
+text-faint(min 3:1 non-text)    #5E6873  bg= 3.41  surface= 3.20  surface-raised= 2.89
+trace-ours                      #6FC3D4  bg= 9.61  surface= 9.02  surface-raised= 8.14
+trace-ref                       #B4BDC6  bg=10.16  surface= 9.54  surface-raised= 8.61
+trace-raw                       #6B7682  bg= 4.18  surface= 3.93  surface-raised= 3.54
+trace-forecast                  #6FC3D4  bg= 9.61  surface= 9.02  surface-raised= 8.14
+warn                            #E0A33A  bg= 8.72  surface= 8.19  surface-raised= 7.39
+fault                           #F07178  bg= 6.76  surface= 6.35  surface-raised= 5.73
+ok                              #7FC99A  bg= 9.88  surface= 9.27  surface-raised= 8.37
+grid-major                      #2A323C  bg= 1.49  surface= 1.40  surface-raised= 1.26
+border                          #2A323C  bg= 1.49  surface= 1.40  surface-raised= 1.26

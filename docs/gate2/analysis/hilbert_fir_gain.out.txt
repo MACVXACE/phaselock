@@ -1,0 +1,9 @@
+fs_ar=125 taps=11 lookahead=   40 ms |H|@8/10/12 = 0.631 0.740 0.825
+fs_ar=125 taps=21 lookahead=   80 ms |H|@8/10/12 = 0.942 0.991 1.003
+fs_ar=125 taps=41 lookahead=  160 ms |H|@8/10/12 = 1.001 1.002 0.998
+fs_ar=250 taps=11 lookahead=   20 ms |H|@8/10/12 = 0.345 0.424 0.498
+fs_ar=250 taps=21 lookahead=   40 ms |H|@8/10/12 = 0.622 0.735 0.825
+fs_ar=250 taps=41 lookahead=   80 ms |H|@8/10/12 = 0.942 0.991 1.004
+fs_ar=500 taps=11 lookahead=   10 ms |H|@8/10/12 = 0.177 0.220 0.262
+fs_ar=500 taps=21 lookahead=   20 ms |H|@8/10/12 = 0.336 0.414 0.488
+fs_ar=500 taps=41 lookahead=   40 ms |H|@8/10/12 = 0.622 0.735 0.825
