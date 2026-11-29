@@ -93,22 +93,25 @@ def test_T1_specific_outputs_sane():
 
 
 def _bq_model(cfg, x):
-    """Python integer model of the DF-I cascade: Q2.30 coefficients, exact int accumulator, round-half-up >>30,
-    symmetric saturation to +-32767."""
+    """Python integer model of the DF-I cascade: Q2.30 coefficients, exact int accumulator, round-half-up >>30, section
+    states / inter-section signals with 8 extra fractional bits (saturated at +-32767*256), final output rounded half up
+    from Q8 to the integer signal."""
     n = cfg.n_sos
+    F = 8
+    lim = 32767 << F
     co = [[cfg.sos_q30[i][j] for j in range(5)] for i in range(n)]
     st = [[0, 0, 0, 0] for _ in range(n)]
     out = np.zeros(len(x), dtype=np.int64)
     for i, v in enumerate(x):
-        v = int(v)
+        v = int(v) << F
         for s in range(n):
             b0, b1, b2, a1, a2 = co[s]
             x1, x2, y1, y2 = st[s]
             acc = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
-            o = max(-32767, min(32767, (acc + (1 << 29)) >> 30))
+            o = max(-lim, min(lim, (acc + (1 << 29)) >> 30))
             st[s] = [v, x1, o, y1]
             v = o
-        out[i] = v
+        out[i] = (v + (1 << (F - 1))) >> F
     return out
 
 
@@ -123,18 +126,18 @@ def test_T4_biquad_bit_exact_and_noise_bound(n_sections):
     x = (3000 * np.sin(2 * np.pi * 10 * np.arange(n) / FS) + rng.integers(-2000, 2000, n)).astype(np.int64)
     c_out = np.array([lib.pl_bq_step(kern.buf, int(v)) for v in x], dtype=np.int64)
     assert np.array_equal(c_out, _bq_model(cfg, x)), "biquad not bit-exact against the integer model"
-    # float sosfilt on the quantised coefficients; |err| <= sum_s 0.5 * ||h_s||_1 (rounding error enters at each
-    # section output and passes through 1/A_s then the later sections)
+    # float sosfilt on the quantised coefficients: only the final output rounding (0.5 LSB) plus the 2^-9 LSB state rounding
+    # shaped by the same poles remain
     sos = np.array([[cfg.sos_q30[i][0], cfg.sos_q30[i][1], cfg.sos_q30[i][2], 2**30, cfg.sos_q30[i][3], cfg.sos_q30[i][4]]
                     for i in range(n_sections)], dtype=np.float64) / 2.0**30
     ref = signal.sosfilt(sos, x.astype(np.float64))
-    imp = np.zeros(20000); imp[0] = 1
-    bound = 0.0
-    for s in range(n_sections):
-        h = signal.lfilter([1.0], sos[s, 3:], imp)
-        if s + 1 < n_sections:
-            h = signal.sosfilt(sos[s + 1:], h)
-        bound += 0.5 * np.abs(h).sum()
+    bound = 0.5
+    for s_ in range(n_sections):
+        imp = np.zeros(20000); imp[0] = 1
+        h = signal.lfilter([1.0], sos[s_, 3:], imp)
+        if s_ + 1 < n_sections:
+            h = signal.sosfilt(sos[s_ + 1:], h)
+        bound += 0.5 * 2.0**-8 * np.abs(h).sum()
     err = np.abs(c_out - ref).max()
     print("T4 max err %.2f LSB, noise-gain bound %.2f LSB" % (err, bound))
     assert err <= bound + 1e-9
@@ -171,3 +174,41 @@ def test_T7_reset_python():
 def test_T10_no_forbidden_tokens():
     r = subprocess.run(["make", "-s", "check-src"], cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("half_bw,n_sections", [(2.0, 1), (4.0, 2)])
+def test_T4b_biquad_narrowband_error_is_output_rounding_only(half_bw, n_sections):
+    """The recursive biquad state must not be quantised to integer LSB: with poles near the unit circle (noise gain of 1/A about
+    20 at a 10 Hz +-2 Hz design) integer state turned 0.29 LSB rounding into ~6 LSB rms error (T9 root cause).
+    With extra fractional bits the integer output differs from the float64 filter by output rounding only (<= 1 LSB)."""
+    cfg = K.design_config(iaf=10.0, half_bw=half_bw, n_sections=n_sections)
+    lib = K.load_lib()
+    lib.pl_bq_step.argtypes = [C.c_void_p, C.c_int32]; lib.pl_bq_step.restype = C.c_int32
+    kern = K.Kernel(cfg, lib)
+    rng = np.random.default_rng(5)
+    x = np.round(2000 * rng.standard_normal(30 * FS)).astype(np.int64)
+    c_out = np.array([lib.pl_bq_step(kern.buf, int(v)) for v in x], dtype=np.int64)
+    sos = np.array([[cfg.sos_q30[i][0], cfg.sos_q30[i][1], cfg.sos_q30[i][2], 2**30, cfg.sos_q30[i][3], cfg.sos_q30[i][4]]
+                    for i in range(n_sections)], dtype=np.float64) / 2.0**30
+    ref = signal.sosfilt(sos, x.astype(np.float64))
+    err = c_out - ref
+    print("T4b max |err| %.3f LSB, rms %.3f LSB" % (np.abs(err).max(), err.std()))
+    assert np.abs(err).max() <= 1.0
+    assert err.std() <= 0.35
+
+
+def test_T9_fidelity_weak_sinusoid_in_noise():
+    """EEG-like operating point: alpha is ~1/10 of the broadband power, so the AR-stage signal sits near 2^8 LSB, not 2^11. The
+    quadrature divides by sin(omega) (~0.25 at D=2): rounding the forecast to the integer LSB is amplified ~4x (median 0.165 deg
+    vs the float64 oracle). With 8 extra forecast fraction bits the median is 0.036 deg, which is the AR-input integer rounding
+    (float oracle with +-0.5 LSB noise on y: 0.034 deg). Median only: the tails of this closed-loop estimator (tracker -> quadrature
+    -> phase) are chaotic around single events, see the T9 real-data report."""
+    rng = np.random.default_rng(21)
+    t = np.arange(40 * FS) / FS
+    x = np.round(100 * np.cos(2 * np.pi * 10.2 * t + 0.3 * np.sin(2 * np.pi * 0.1 * t))
+                 + 1000 * rng.standard_normal(len(t))).astype(np.int32)
+    cfg = K.design_config(iaf=10.0, half_bw=2.0, D=2, L=8, P=11, phi_target=0)
+    r = oracle.fidelity(x, cfg)
+    print("T9 weak", r)
+    assert r["median_deg"] <= 0.06
+    assert r["gate_agreement"] >= 0.99

@@ -1,6 +1,7 @@
 """Float64 oracle of the PHASELOCK algorithm (test-only, never benchmarked). Mirrors the C kernel stage by stage
-without integer rounding: same AGC/DC/biquad/DCD-RLS/forecast/quadrature/tracker, exact cos/sin and interpolated
-band-pass phase instead of LUT quantisation. `fidelity()` implements the SPEC 3.4 rule-2 metrics."""
+without integer rounding: same AGC/DC/biquad/DCD-RLS/forecast/quadrature/tracker. The LUT row is selected exactly as in the
+kernel (frequency clamped to 6..14 Hz, nearest of 256 bins); cos/sin are exact at the bin-centre frequency and the band-pass
+phase is the config's LUT entry. `continuous_lut=True` (diagnostic) uses the ideal frequency and an interpolated phase instead. `fidelity()` implements the SPEC 3.4 rule-2 metrics."""
 import numpy as np
 from phaselock import kernel as K
 
@@ -11,7 +12,23 @@ def _sat(v, lim):
     return min(max(v, -lim), lim)
 
 
-def run_oracle(x, cfg):
+def lut_frequency(dphi_units, fs):
+    """Frequency (Hz) used for cos/sin/1-over-sin and the band-pass phase compensation. The kernel indexes LUTs that span
+    [F_LO, F_HI]; an out-of-band tracked frequency uses the end row, so the oracle clamps the same way."""
+    return min(max(dphi_units * fs / 65536.0, K.F_LO), K.F_HI)
+
+
+def lut_index(dphi_units, fs):
+    """LUT row the kernel selects: nearest of LUT_N bins over [F_LO, F_HI] (pl_ar_step rounds, it does not interpolate)."""
+    fi = (lut_frequency(dphi_units, fs) - K.F_LO) / (K.F_HI - K.F_LO) * (K.LUT_N - 1)
+    return int(np.floor(fi + 0.5))
+
+
+def lut_bin_frequency(idx):
+    return K.F_LO + idx * (K.F_HI - K.F_LO) / (K.LUT_N - 1)
+
+
+def run_oracle(x, cfg, continuous_lut=False):
     c = cfg
     D, L, P, k = c.D, c.L, c.P, c.k
     fs = c.fs_in
@@ -28,9 +45,6 @@ def run_oracle(x, cfg):
     absew = ee = yy = 0.0
     pw = max(c.P_g - 4, 1)
     H = 2.0 ** c.H_log2
-    f_lut = np.linspace(K.F_LO, K.F_HI, K.LUT_N)
-    comp_lut = np.array(c.lut_bp_phase[:], dtype=np.float64) / 65536.0 * 2 * np.pi
-    comp_c = np.exp(1j * comp_lut)
     dphi = (c.dphi_min_q8 + c.dphi_max_q8) / 2 / 256.0   # angle units per input sample
     phi = 0.0; have_phase = False; have_ar = False; dec = 0; age = 0; phase_act = 0.0; amp = 0.0; flags_ar = 0
     resid = c.residual_advance_samples_q8 / 256.0
@@ -99,8 +113,9 @@ def run_oracle(x, cfg):
                 flags_ar = K.ABS_FCAST
             else:
                 yk, ykm1 = z[-1], z[-2]
-                f_hat = dphi * fs / 65536.0
-                om = 2 * np.pi * f_hat / (fs / D)
+                idx = lut_index(dphi, fs)      # same LUT row as the kernel; cos/sin and the phase at the bin-centre frequency
+                f_q = lut_bin_frequency(idx) if not continuous_lut else lut_frequency(dphi, fs)
+                om = 2 * np.pi * f_q / (fs / D)
                 sn = np.sin(om)
                 Q = (yk * np.cos(om) - ykm1) / sn if abs(sn) > 1e-6 else 0.0
                 amp = float(np.hypot(yk, Q))
@@ -110,9 +125,13 @@ def run_oracle(x, cfg):
                         diff = (phi_new - phi + 32768.0) % 65536.0 - 32768.0
                         dphi += (diff / 2**ds - dphi) / 2.0**c.P_f
                     have_phase = True; phi = phi_new
-                fi = (min(max(f_hat, K.F_LO), K.F_HI) - K.F_LO) / (K.F_HI - K.F_LO) * (K.LUT_N - 1)
-                i0 = int(np.floor(fi)); i1 = min(i0 + 1, K.LUT_N - 1); fr = fi - i0
-                cph = np.angle((1 - fr) * comp_c[i0] + fr * comp_c[i1]) / (2 * np.pi) * 65536.0
+                if continuous_lut:    # diagnostic only: ideal cos/sin at f_hat and linearly interpolated band-pass phase
+                    fi = (f_q - K.F_LO) / (K.F_HI - K.F_LO) * (K.LUT_N - 1)
+                    i0 = int(np.floor(fi)); i1 = min(i0 + 1, K.LUT_N - 1); fr = fi - i0
+                    ci = np.exp(1j * np.asarray(c.lut_bp_phase[:], dtype=np.float64) / 65536.0 * 2 * np.pi)
+                    cph = np.angle((1 - fr) * ci[i0] + fr * ci[i1]) / (2 * np.pi) * 65536.0
+                else:
+                    cph = float(c.lut_bp_phase[idx])
                 phase_act = phi + cph + dphi * resid
         elif have_ar:
             age += 1
@@ -144,11 +163,11 @@ def circ_deg(a_units, b_units):
     return np.degrees(((a_units - b_units + 32768.0) % 65536.0 - 32768.0) / 65536.0 * 2 * np.pi)
 
 
-def fidelity(x, cfg, mask=None, skip_s=6.0):
+def fidelity(x, cfg, mask=None, skip_s=6.0, continuous_lut=False, arrays=False):
     """SPEC 3.4 rule-2 metrics of fixed-point kernel vs float64 oracle on signal x (int32). Returns a dict."""
     kern = K.Kernel(cfg)
     fx = kern.process_block(x)
-    o = run_oracle(x, cfg)
+    o = run_oracle(x, cfg, continuous_lut)
     s = int(skip_s * cfg.fs_in)
     err = np.abs(circ_deg(fx["phase_act"].astype(np.float64)[s:], o["phase_act"][s:]))
     ok = (fx["flags"][s:] & (K.ABS_FCAST | K.ABS_WARMUP)) == 0
@@ -175,4 +194,5 @@ def fidelity(x, cfg, mask=None, skip_s=6.0):
     return dict(median_deg=float(np.median(err)), p99_deg=float(np.percentile(err, 99)),
                 gate_agreement=agree, n_fire_c=int(len(ic)), n_fire_oracle=int(len(io)),
                 trigger_match_frac=trig_ok, n_matched=n_matched,
-                amp_snr_db=float(amp_snr), frac_unstable=float(1 - ok.mean()))
+                amp_snr_db=float(amp_snr), frac_unstable=float(1 - ok.mean()),
+                **(dict(_err_deg=err, _amp_oracle=o["amp"][s:], _flags=fx["flags"][s:]) if arrays else {}))
