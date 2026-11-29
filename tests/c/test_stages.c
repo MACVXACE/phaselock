@@ -159,11 +159,33 @@ static void test_gate(void) {
   g.q_hat[2] = 65500; pl_gate_label(&g, 2, 65535); CHECK(g.q_hat[2] == 65535); /* saturates */
 }
 
+/* The LUT row index must be the nearest of 256 bins over [dphi_min, dphi_max]. Q16 idx_mul = 255*2^16/range has only ~6 significant
+ * bits when range ~ 2.7e5 (62.25 -> 62), a 0.4% scale error that is up to ~1 bin (0.03 Hz, ~1 deg of band-pass phase compensation). */
+static void test_lut_index(void) {
+  static pl_config_t c; static struct pl_state st;
+  c = cfg_blank();
+  c.dphi_min_q8 = (int32_t)lround(6.0 / 500 * 65536 * 256); c.dphi_max_q8 = (int32_t)lround(14.0 / 500 * 65536 * 256);
+  CHECK(pl_init(&st, &c) == 0);
+  CHECK(pl_lut_index(&st, c.dphi_min_q8 - 5000) == 0);
+  CHECK(pl_lut_index(&st, c.dphi_max_q8 + 5000) == PL_LUT_N - 1);
+  int worst = 0;
+  for (int32_t d = c.dphi_min_q8; d <= c.dphi_max_q8; d += 7) {
+    double ideal = (double)(d - c.dphi_min_q8) / (double)(c.dphi_max_q8 - c.dphi_min_q8) * (PL_LUT_N - 1);
+    if (fabs(ideal - floor(ideal) - 0.5) < 0.01) continue;                 /* skip the round-half ties */
+    int want = (int)floor(ideal + 0.5);
+    int dev = abs(pl_lut_index(&st, d) - want);
+    if (dev > worst) worst = dev;
+  }
+  printf("  LUT index: worst deviation from nearest bin = %d\n", worst);
+  CHECK(worst == 0);
+}
+
 int main(void) {
   test_state_size();
   test_dc_block();
   test_cordic();
   test_rsqrt();
   test_gate();
+  test_lut_index();
   return pl_test_report("test_stages");
 }

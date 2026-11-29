@@ -1,0 +1,50 @@
+run_id=20261129T100508Z_t9_fidelity_dev 20 dev subjects, S1 primary montage, first 60 s, skip 6 s
+thresholds={'median_deg': 0.2, 'p99_deg': 1.0, 'gate_agreement': 0.99, 'trigger_match_frac': 0.99, 'amp_snr_db': 40.0}
+kernel_default|kernel_lut_oracle median_deg: median=0.1596 worst=0.4017 pass 14/20 (thr <= 0.2)
+kernel_default|kernel_lut_oracle p99_deg: median=7.25 worst=23.85 pass 0/20 (thr <= 1.0)
+kernel_default|kernel_lut_oracle gate_agreement: median=0.9991 worst=0.9978 pass 20/20 (thr >= 0.99)
+kernel_default|kernel_lut_oracle trigger_match_frac: median=0.9957 worst=0.9665 pass 13/20 (thr >= 0.99)
+kernel_default|kernel_lut_oracle amp_snr_db: median=33.87 worst=26.71 pass 6/20 (thr >= 40.0)
+kernel_default|kernel_lut_oracle frac_unstable median=7.41e-05
+kernel_default|kernel_lut_oracle median-over-subjects |dphase| by oracle-amplitude decile (0=lowest): 0.345 0.201 0.157 0.149 0.149 0.143 0.136 0.134 0.133 0.145
+kernel_default|kernel_lut_oracle median-over-subjects p99 |dphase| by oracle-amplitude decile: 16.29 7.11 6.40 3.91 4.63 5.27 3.54 2.33 2.43 3.57
+kernel_default|continuous_lut_diagnostic median_deg: median=0.1725 worst=0.3936 pass 14/20 (thr <= 0.2)
+kernel_default|continuous_lut_diagnostic p99_deg: median=7.233 worst=23.79 pass 0/20 (thr <= 1.0)
+kernel_default|continuous_lut_diagnostic gate_agreement: median=0.9991 worst=0.998 pass 20/20 (thr >= 0.99)
+kernel_default|continuous_lut_diagnostic trigger_match_frac: median=0.9957 worst=0.9695 pass 12/20 (thr >= 0.99)
+kernel_default|continuous_lut_diagnostic amp_snr_db: median=33.87 worst=26.71 pass 6/20 (thr >= 40.0)
+kernel_default|continuous_lut_diagnostic frac_unstable median=7.41e-05
+kernel_default|continuous_lut_diagnostic median-over-subjects |dphase| by oracle-amplitude decile (0=lowest): 0.344 0.201 0.166 0.165 0.160 0.159 0.154 0.149 0.149 0.162
+kernel_default|continuous_lut_diagnostic median-over-subjects p99 |dphase| by oracle-amplitude decile: 16.30 7.08 6.41 3.87 4.61 5.33 3.50 2.31 2.41 3.53
+grid_centre|kernel_lut_oracle median_deg: median=0.03826 worst=0.07664 pass 20/20 (thr <= 0.2)
+grid_centre|kernel_lut_oracle p99_deg: median=1.014 worst=4.641 pass 9/20 (thr <= 1.0)
+grid_centre|kernel_lut_oracle gate_agreement: median=0.9996 worst=0.9991 pass 20/20 (thr >= 0.99)
+grid_centre|kernel_lut_oracle trigger_match_frac: median=0.9976 worst=0.9876 pass 19/20 (thr >= 0.99)
+grid_centre|kernel_lut_oracle amp_snr_db: median=57.57 worst=38.41 pass 18/20 (thr >= 40.0)
+grid_centre|kernel_lut_oracle frac_unstable median=0.000148
+grid_centre|kernel_lut_oracle median-over-subjects |dphase| by oracle-amplitude decile (0=lowest): 0.153 0.080 0.057 0.048 0.039 0.034 0.031 0.026 0.023 0.017
+grid_centre|kernel_lut_oracle median-over-subjects p99 |dphase| by oracle-amplitude decile: 1.76 1.04 0.98 0.98 0.96 0.92 0.92 0.94 0.90 0.88
+grid_centre|continuous_lut_diagnostic median_deg: median=0.1749 worst=0.2232 pass 18/20 (thr <= 0.2)
+grid_centre|continuous_lut_diagnostic p99_deg: median=0.7219 worst=4.587 pass 15/20 (thr <= 1.0)
+grid_centre|continuous_lut_diagnostic gate_agreement: median=0.9992 worst=0.9987 pass 20/20 (thr >= 0.99)
+grid_centre|continuous_lut_diagnostic trigger_match_frac: median=0.9986 worst=0.9876 pass 18/20 (thr >= 0.99)
+grid_centre|continuous_lut_diagnostic amp_snr_db: median=57.2 worst=38.41 pass 18/20 (thr >= 40.0)
+grid_centre|continuous_lut_diagnostic frac_unstable median=0.000148
+grid_centre|continuous_lut_diagnostic median-over-subjects |dphase| by oracle-amplitude decile (0=lowest): 0.202 0.146 0.157 0.167 0.170 0.173 0.176 0.188 0.194 0.201
+grid_centre|continuous_lut_diagnostic median-over-subjects p99 |dphase| by oracle-amplitude decile: 1.63 0.74 0.63 0.59 0.59 0.56 0.53 0.52 0.50 0.50
+frozen_candidate|kernel_lut_oracle median_deg: median=0.04755 worst=0.1475 pass 20/20 (thr <= 0.2)
+frozen_candidate|kernel_lut_oracle p99_deg: median=1.144 worst=7.142 pass 2/20 (thr <= 1.0)
+frozen_candidate|kernel_lut_oracle gate_agreement: median=0.9994 worst=0.9986 pass 20/20 (thr >= 0.99)
+frozen_candidate|kernel_lut_oracle trigger_match_frac: median=0.9973 worst=0.9891 pass 19/20 (thr >= 0.99)
+frozen_candidate|kernel_lut_oracle amp_snr_db: median=52.35 worst=34.5 pass 15/20 (thr >= 40.0)
+frozen_candidate|kernel_lut_oracle frac_unstable median=7.41e-05
+frozen_candidate|kernel_lut_oracle median-over-subjects |dphase| by oracle-amplitude decile (0=lowest): 0.169 0.093 0.067 0.055 0.045 0.042 0.038 0.034 0.033 0.030
+frozen_candidate|kernel_lut_oracle median-over-subjects p99 |dphase| by oracle-amplitude decile: 2.67 1.14 1.07 1.06 1.02 0.99 0.99 0.99 1.01 0.99
+frozen_candidate|continuous_lut_diagnostic median_deg: median=0.2021 worst=0.2488 pass 8/20 (thr <= 0.2)
+frozen_candidate|continuous_lut_diagnostic p99_deg: median=1.009 worst=6.834 pass 10/20 (thr <= 1.0)
+frozen_candidate|continuous_lut_diagnostic gate_agreement: median=0.9989 worst=0.9982 pass 20/20 (thr >= 0.99)
+frozen_candidate|continuous_lut_diagnostic trigger_match_frac: median=0.9944 worst=0.9772 pass 16/20 (thr >= 0.99)
+frozen_candidate|continuous_lut_diagnostic amp_snr_db: median=52.29 worst=34.5 pass 15/20 (thr >= 40.0)
+frozen_candidate|continuous_lut_diagnostic frac_unstable median=7.41e-05
+frozen_candidate|continuous_lut_diagnostic median-over-subjects |dphase| by oracle-amplitude decile (0=lowest): 0.245 0.196 0.189 0.192 0.193 0.196 0.199 0.206 0.209 0.217
+frozen_candidate|continuous_lut_diagnostic median-over-subjects p99 |dphase| by oracle-amplitude decile: 2.66 0.90 0.77 0.78 0.69 0.63 0.64 0.61 0.61 0.62

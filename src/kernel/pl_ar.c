@@ -1,7 +1,7 @@
 /* S5 leading-element ridge DCD-RLS AR(L), S6 forecast + FCAST_UNSTABLE guard, S7 two-sample quadrature,
  * S8/S9 phase + frequency tracker, band-pass phase compensation, residual advance.
  * Formats: y,u,w Q15 (w int32, |w| <= H = 2^(15+H_log2)); R,r int64 Q30 (r holds the DCD residual);
- * e Q15 saturated +-2^24; forecasts Q15 saturated +-2^20.
+ * e Q15 saturated +-2^24; forecasts and quadrature Q(15+PL_FC_FRAC) saturated +-2^20 (integer units); amp_q15 rounded back to Q15.
  * Rounding: asr_round (half up) for value conversions; floor asr for the forgetting terms R - (R>>P). */
 #include "pl_internal.h"
 
@@ -41,6 +41,11 @@ static void dcd_solve(pl_state_t *st) {
       updates++; st->probe.n_updates++;
     }
   }
+}
+
+int pl_lut_index(const pl_state_t *st, int32_t dphi_q8) {
+  int64_t idx = asr_round(((int64_t)dphi_q8 - st->cfg->dphi_min_q8) * st->idx_mul, 24);
+  return (int)(idx < 0 ? 0 : (idx > PL_LUT_N - 1 ? PL_LUT_N - 1 : idx));
 }
 
 static unsigned ewma_shift(const pl_config_t *c) { return c->P_g > 4 ? (unsigned)c->P_g - 4u : 1u; }
@@ -99,31 +104,34 @@ void pl_ar_step(pl_state_t *st, int32_t yin, uint16_t *flags) {
     else st->score_q15 = (int32_t)((ee << 15) / yy);
   }
 
-  /* S6 forecast: z[0..L-1] = y(m-L+1..m), z[L+j-1] = yhat(m+j) */
+  /* S6 forecast, Q(15+PL_FC_FRAC): z[0..L-1] = y(m-L+1..m), z[L+j-1] = yhat(m+j). Rounding the forecast to the integer LSB
+   * put 0.3 LSB of noise on yhat, which the quadrature (1/sin(omega) ~ 4 at 250 Hz) turns into ~1 LSB on Q: 0.2-0.3 deg at the
+   * ~300 LSB band-limited EEG amplitude. */
   int32_t z[PL_MAX_L + PL_MAX_K];
-  for (unsigned t = 0; t < L; t++) z[t] = st->hist[L - 1 - t];
+  for (unsigned t = 0; t < L; t++) z[t] = (int32_t)((int64_t)st->hist[L - 1 - t] * ((int64_t)1 << PL_FC_FRAC));
   int64_t mx = 0;
   int unstable = 0;
   for (unsigned j = 1; j <= K; j++) {
     int64_t a = 0;
     for (unsigned i = 1; i <= L; i++) a += (int64_t)st->w[i - 1] * z[L + j - 1 - i];
     int64_t v = asr_round(a, 15);
-    if (v > PL_FC_LIM || v < -PL_FC_LIM) { v = sat_sym(v, PL_FC_LIM); unstable = 1; *flags |= PL_SAT; }
+    if (v > ((int64_t)PL_FC_LIM << PL_FC_FRAC) || v < -((int64_t)PL_FC_LIM << PL_FC_FRAC)) {
+      v = sat_sym(v, (int64_t)PL_FC_LIM << PL_FC_FRAC); unstable = 1; *flags |= PL_SAT;
+    }
     z[L + j - 1] = (int32_t)v;
     if (iabs64(v) > mx) mx = iabs64(v);
   }
-  if (unstable || (mx << 8) > 4 * st->abs_ewma) { *flags |= PL_ABS_FCAST; return; }
+  if (unstable || (mx << 8) > ((4 * st->abs_ewma) << PL_FC_FRAC)) { *flags |= PL_ABS_FCAST; return; }
 
   /* S7 quadrature at the tracked frequency */
-  int64_t idx = asr_round(((int64_t)st->dphi_q8 - c->dphi_min_q8) * st->idx_mul, 16);
-  idx = idx < 0 ? 0 : (idx > PL_LUT_N - 1 ? PL_LUT_N - 1 : idx);
+  const int idx = pl_lut_index(st, st->dphi_q8);
   const int64_t yk = z[L + K - 1], ykm1 = z[L + K - 2];
   int64_t num = asr_round(yk * c->lut_cos_q15[idx], 15) - ykm1;
-  int64_t Qv = sat_sym(asr_round(num * c->lut_csc_q15[idx], 15), (int64_t)1 << 28);
+  int64_t Qv = sat_sym(asr_round(num * c->lut_csc_q15[idx], 15), (int64_t)1 << 30);
   /* y = A cos(th): Q = -A sin(th), so the analytic signal is (I, -Q) */
   uint16_t phi = st->phi; int32_t amp = 0;
   pl_cordic((int32_t)yk, (int32_t)-Qv, &phi, &amp);
-  st->amp_q15 = amp;
+  st->amp_q15 = (int32_t)asr_round(amp, PL_FC_FRAC);
 
   /* S9 frequency tracker (per input sample, Q8); holds while the analytic vector is zero */
   if (st->have_phase && (yk != 0 || Qv != 0)) {

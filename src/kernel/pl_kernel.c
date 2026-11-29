@@ -12,7 +12,7 @@ static void state_reset(pl_state_t *st, const pl_config_t *c) {
   int64_t p = ((int64_t)1 << 60) / (s * s);                   /* p = (2^15/g)^2, g = seed/2^15 */
   st->agc_p = p < PL_P_FLOOR ? PL_P_FLOOR : p;
   st->dphi_q8 = (int32_t)(((int64_t)c->dphi_min_q8 + c->dphi_max_q8) / 2);
-  st->idx_mul = (int32_t)(((int64_t)255 << 16) / ((int64_t)c->dphi_max_q8 - c->dphi_min_q8));
+  st->idx_mul = ((int64_t)255 << 24) / ((int64_t)c->dphi_max_q8 - c->dphi_min_q8);
 }
 
 int pl_init(pl_state_t *st, const pl_config_t *c) {

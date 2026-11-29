@@ -12,6 +12,8 @@
 #define PL_AGC_SLEW  4          /* per update relative slew 2^-4 */
 #define PL_P_FLOOR   256        /* AGC power floor (p is x^2 scaled by 2^8) */
 #define PL_FC_LIM    (1 << 20)  /* forecast saturation */
+#define PL_FC_FRAC   8         /* extra fractional bits on forecast samples and the quadrature (S6/S7) */
+#define PL_BQ_FRAC   8         /* extra fractional bits in biquad states / inter-section signals */
 
 typedef struct { int32_t x1, x2, y1, y2; } pl_bq_t;
 
@@ -34,7 +36,7 @@ struct pl_state {
   int64_t  abs_ewma;               /* |y| * 2^8, fast EWMA */
   int64_t  ee, yy;                 /* EWMA(e^2), EWMA(y^2), Q8 extra */
   /* S7-S9 */
-  int32_t  idx_mul;                /* Q16: 255/(dphi_max-dphi_min) */
+  int64_t  idx_mul;                /* Q24: 255/(dphi_max-dphi_min); Q16 left ~6 significant bits (range ~2.7e5) */
   int32_t  dphi_q8;                /* per input sample */
   int32_t  amp_q15, score_q15;
   uint16_t phi, phase_act;         /* last AR-step phase (fcast) and compensated phase_act */
@@ -54,6 +56,8 @@ int32_t pl_dc_step(pl_state_t *st, int32_t u);
 int32_t pl_bq_step(pl_state_t *st, int32_t y);
 /* pl_cordic.c: vectoring; angle uint16 (65536 = 2pi), amp = |(x,y)| in input units */
 void    pl_cordic(int32_t x, int32_t y, uint16_t *ang, int32_t *amp);
+/* pl_ar.c: LUT row for a tracked dphi (Q8 per input sample): nearest of PL_LUT_N bins over [dphi_min, dphi_max], clamped */
+int     pl_lut_index(const pl_state_t *st, int32_t dphi_q8);
 /* pl_ar.c: one AR-rate step with new decimated sample y; fills st outputs */
 void    pl_ar_step(pl_state_t *st, int32_t y, uint16_t *flags);
 #endif
