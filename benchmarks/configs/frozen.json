@@ -1,0 +1,24 @@
+{
+ "status": "DRAFT dev-smoke config. NOT frozen: no grid tuning done, no hash committed. Test mode stays locked.",
+ "split": "benchmarks/configs/split.json",
+ "fs": 500,
+ "cal_session": "session1",
+ "score_session": "session3",
+ "channel": "primary",
+ "d_act_s": 0.010,
+ "d_cmp_samples": 1,
+ "sigma_act_s": 0.0,
+ "phi_target_rad": 3.141592653589793,
+ "tracker_P_f": 7,
+ "gate": {"env_half_bw": 2.0, "env_tau_s": 0.5, "refractory_frac_q8": 205},
+ "gt_margin_s": 1.0,
+ "dev_smoke": {"max_seconds": 60, "step": 1},
+ "methods": {
+  "ecHT":          {"half_bw": 2.0, "filt_order": 1, "window_s": 1.0},
+  "c-ecHT":        {"half_bw": 2.0, "filt_order": 1, "window_s": 1.0},
+  "phastimate-AR": {"window": 250, "ar_order": 30, "max_ahead": 32},
+  "Fourier":       {"window_s": 1.0},
+  "ETP":           {"window_s": 0.5, "max_ahead": 50},
+  "Burg-AR":       {"order": 20, "context_s": 1.0, "half_bw": 2.0, "max_ahead": 50}
+ }
+}

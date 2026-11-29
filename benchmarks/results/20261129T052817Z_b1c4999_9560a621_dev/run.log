@@ -1,0 +1,15 @@
+run_id=20261129T052817Z_b1c4999_9560a621_dev mode=dev config_sha256=9560a621479bef5fb270e75050d9a8bd1323dc432c3a7c8979d7112208414670 git=b1c499900328f59600f75beaf462851285b53546 dirty_src=True
+subjects: 8/20 available; missing ['sub-28', 'sub-30', 'sub-31', 'sub-38', 'sub-40', 'sub-42', 'sub-43', 'sub-47', 'sub-48', 'sub-49', 'sub-58', 'sub-60']
+  sub-01 ecHT: fired=418 mean_abs=47.4deg wrong_half=0.16
+  sub-01 c-ecHT: fired=400 mean_abs=49.6deg wrong_half=0.16
+  sub-01 phastimate-AR: fired=310 mean_abs=46.0deg wrong_half=0.15
+  sub-01 Fourier: fired=298 mean_abs=70.9deg wrong_half=0.32
+  sub-01 ETP: fired=469 mean_abs=57.9deg wrong_half=0.22
+  sub-01 Burg-AR: fired=445 mean_abs=49.2deg wrong_half=0.18
+  sub-03 ecHT: fired=124 mean_abs=53.1deg wrong_half=0.18
+  sub-03 c-ecHT: fired=117 mean_abs=53.4deg wrong_half=0.21
+  sub-03 phastimate-AR: fired=123 mean_abs=59.5deg wrong_half=0.25
+  sub-03 Fourier: fired=97 mean_abs=67.8deg wrong_half=0.30
+  sub-03 ETP: fired=178 mean_abs=59.2deg wrong_half=0.24
+  sub-03 Burg-AR: fired=150 mean_abs=45.9deg wrong_half=0.15
+wrote /Users/macvxace/tks-iterate-bci/benchmarks/results/20261129T052817Z_b1c4999_9560a621_dev

@@ -1,0 +1,11 @@
+{
+ "cecHT": {
+  "url": "https://github.com/eosmers/cecHT",
+  "alias_resolving_to_same_commit": "https://github.com/eikeosmers/cecHT",
+  "commit": "75cc65b29fe8afa43310baad7179fcc0867507cf",
+  "commit_date": "2026-11-10",
+  "license": "BSD-3-Clause-style (Copyright 2019 nbara; 2026 eikeosmers)",
+  "fetch": "git clone https://github.com/eosmers/cecHT vendor/cecHT && git -C vendor/cecHT checkout 75cc65b29fe8afa43310baad7179fcc0867507cf",
+  "note": "README endpoint idiom transform(seg)[0] gave ~100 deg error on a test sinusoid; wrapper reads the last sample (tests/test_baselines.py)."
+ }
+}
