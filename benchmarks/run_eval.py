@@ -16,11 +16,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src" / "py"))
-from phaselock import compensate as C, data as D, gate as G, gt, stats as S  # noqa: E402
-from phaselock.baselines.burg_ar import BurgAR  # noqa: E402
-from phaselock.baselines.cl_phase import ETPBaseline, FourierBaseline, etp_train  # noqa: E402
-from phaselock.baselines.echt import CEchtBaseline, EchtBaseline  # noqa: E402
-from phaselock.baselines.phastimate_ar import PhastimateAR  # noqa: E402
+from phaselock import compensate as C, data as D, pipeline as P  # noqa: E402
 
 CONFIG = ROOT / "benchmarks" / "configs" / "frozen.json"
 HASH_FILE = ROOT / "benchmarks" / "configs" / "frozen.sha256"
@@ -58,63 +54,20 @@ def check_unlock(unlock_test, osf_id, config_path=CONFIG, hash_file=HASH_FILE):
     return True
 
 
-def build_method(name, p, fs, iaf, cal_x):
-    if name == "ecHT":
-        return EchtBaseline(fs, iaf, p["half_bw"], p["filt_order"], p["window_s"]), 0
-    if name == "c-ecHT":
-        return CEchtBaseline(fs, iaf, p["half_bw"], p["filt_order"], p["window_s"]), 0
-    if name == "phastimate-AR":
-        return PhastimateAR(fs, window=p["window"], ar_order=p["ar_order"]), p["max_ahead"]
-    if name == "Fourier":
-        return FourierBaseline(fs, p["window_s"]), 0
-    if name == "ETP":
-        return ETPBaseline(fs, etp_train(cal_x, fs), p["window_s"]), p["max_ahead"]
-    if name == "Burg-AR":
-        return BurgAR(fs, iaf, p["half_bw"], p["order"], p["context_s"]), p["max_ahead"]
-    raise ValueError(name)
-
-
 def run_subject(sub, cfg, split, log, test_unlocked=False):
-    fs = cfg["fs"]
-    xc, mc = D.load_reduced(sub, cfg["cal_session"], split, test_unlocked=test_unlocked)
-    xs, ms = D.load_reduced(sub, cfg["score_session"], split, test_unlocked=test_unlocked)
-    which = cfg["channel"]
-    cal = D.montage(xc, mc["channels"], which)
-    sc = D.montage(xs, ms["channels"], which)
-    iaf = gt.iaf_estimate(cal, fs)                                   # calibration data only
-    theta = G.threshold_s1(G.shared_envelope(cal, fs, iaf), fs)      # calibration data only
-    g2, g2var, _ = gt.gt2(sc, fs)                                    # offline GT on the scored record
-    n_use = min(len(sc), int(cfg["dev_smoke"]["max_seconds"] * fs)) if not test_unlocked else len(sc)
-    x = sc[:n_use]
-    mask = G.shared_mask(x, fs, iaf, theta)
-    digest = G.mask_digest(mask)
-    valid = gt.valid_mask(n_use, fs, cfg["gt_margin_s"])
-    ncyc = G.n_alpha_cycles(g2[:n_use], valid)
-    d_tot = C.d_tot_s(fs, cfg["d_act_s"], cfg["d_cmp_samples"])
-    lag = int(round(d_tot * fs))
-    gate = G.Gate(mode=1, phi_target=int(round(cfg["phi_target_rad"] / (2 * np.pi) * 65536)) % 65536,
-                  refractory_frac_q8=cfg["gate"]["refractory_frac_q8"],
-                  dphi_min_q8=int(C.F_LO / fs * 65536 * 256), dphi_max_q8=int(C.F_HI / fs * 65536 * 256))
+    """One subject: calibrate on S1, score on S3, every method (incl. PHASELOCK via the C kernel) through the C gate."""
+    ms = cfg["dev_smoke"]["max_seconds"] if not test_unlocked else None
+    ctx = P.load_ctx(sub, split, cfg["channel"], ms, cfg["cal_session"], cfg["score_session"], test_unlocked)
+    d_tot = C.d_tot_s(cfg["fs"], cfg["d_act_s"], cfg["d_cmp_samples"])
     rows = []
     for name, p in cfg["methods"].items():
-        m, cap = build_method(name, p, fs, iaf, cal[:int(180 * fs)])
-        ahead = C.native_ahead(d_tot, fs, cap) if name in C.NATIVE else 0
-        ph, _ = m.run(x, step=cfg["dev_smoke"]["step"], **({"ahead": ahead} if name in C.NATIVE else {}))
-        fh = C.track_frequency(ph, fs, cfg["tracker_P_f"])
-        pa = C.compensate(name, ph, fh, fs, d_tot, ahead)
-        fires, _ = G.run_gate(gate, pa, fh, mask, fs)
-        idx = fires + lag                                            # actuation instant
-        idx = idx[(idx < n_use) & valid[np.minimum(idx, n_use - 1)]]
-        err = C.wrap(g2[idx] - cfg["phi_target_rad"])
-        met = S.circ_metrics(err) if len(err) else {k: float("nan") for k in
-              ("n", "mean_abs_deg", "rmse_deg", "bias_deg", "sd_deg", "wrong_half_rate")}
-        rows.append({"subject": sub, "method": name, "channel": which, "iaf_hz": round(iaf, 3), "theta": theta,
-                     "n_samples": n_use, "n_fired": len(idx), "gt2_cycles": round(ncyc, 1),
-                     "yield": len(idx) / ncyc if ncyc else float("nan"), "ahead_samples": ahead,
-                     "mask_open_min": round(mask[valid].sum() / fs / 60, 3), "mask_sha256": digest,
-                     "gt2_cvar_at_fire": float(np.mean(g2var[idx])) if len(idx) else float("nan"), **met})
-        log(f"  {sub} {name}: fired={len(idx)} mean_abs={met['mean_abs_deg']:.1f}deg wrong_half={met['wrong_half_rate']:.2f}")
-    assert len({r["mask_sha256"] for r in rows}) == 1  # same mask for every method
+        st = P.make_stream(name, p, ctx, d_tot)
+        row, fires, _ = P.evaluate_stream(ctx, st, d_tot)
+        rows.append({"subject": sub, "method": name, "channel": cfg["channel"], "iaf_hz": round(ctx["iaf"], 3),
+                     "theta": ctx["theta"], "n_samples": ctx["n"], "mask_open_min": round(ctx["mask_open_min"], 3),
+                     "mask_sha256": ctx["mask_sha256"], **row})
+        log(f"  {sub} {name}: fired={row['n_fired']} mean_abs={row['mean_abs_deg']:.1f}deg wrong_half={row['wrong_half_rate']:.2f}")
+    assert len({r["mask_sha256"] for r in rows}) == 1  # one shared mask for every method
     return rows
 
 

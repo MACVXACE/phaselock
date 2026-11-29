@@ -43,8 +43,15 @@ def dphi_q8(f_hat, fs):
     return np.round(np.asarray(f_hat) / fs * 65536 * 256).astype(np.int64)
 
 
+SSF_MAX = 0x7FFFFFFF
+
+
 class Gate:
-    def __init__(self, mode=1, phi_target=32768, refractory_frac_q8=205, dphi_min_q8=0, dphi_max_q8=2**31 - 1,
+    """Bit-exact Python mirror of pl_gate_step / pl_gate_label in src/kernel/pl_gate.c (T14).
+    Crossing rule (SPEC 3.1 S11): fire iff 0 < delta <= dphi, delta = (phi* - phase_act) mod 2^16 in angle units,
+    compared in Q8 as delta*256 <= dphi_q8 (no ceiling). offset = round(delta*256 / dphi_q8)."""
+
+    def __init__(self, mode=1, phi_target=32768, refractory_frac_q8=205, dphi_min_q8=1, dphi_max_q8=2**31 - 1,
                  score_bin_edges_q15=(0, 0, 0), theta_tol=65535, aci_gamma_q16=0, aci_alpha_q16=6554):
         self.mode, self.phi_target, self.rf = mode, phi_target, refractory_frac_q8
         self.dmin, self.dmax = dphi_min_q8, dphi_max_q8
@@ -54,55 +61,61 @@ class Gate:
         self.reset()
 
     def reset(self):
-        self.prev_phase, self.since_fire, self.primed = 0, 0, False
+        self.since_fire = SSF_MAX
 
     def bin_of(self, score):
-        return sum(score > e for e in self.edges)
+        b = 0
+        for i, e in enumerate(self.edges):
+            if score >= e:
+                b = i + 1
+        return b
 
     def step(self, phase_act, dphi, mask_open, score=0):
         """-> (flags, fire_offset). phase_act uint16 angle; dphi Q8 angle units per input sample."""
-        self.since_fire = min(self.since_fire + 1, 2**32 - 1)
-        if not self.primed:
-            self.primed, self.prev_phase = True, int(phase_act)
-            return PL_ABS_WARMUP, 0
-        self.prev_phase = int(phase_act)
+        if self.since_fire < SSF_MAX:
+            self.since_fire += 1
         if dphi < self.dmin or dphi > self.dmax or dphi <= 0:
             return PL_ABS_FREQ, 0
-        period = (65536 * 256) // dphi  # input samples per cycle
-        if self.since_fire < (self.rf * period) >> 8:
+        if self.since_fire * dphi < self.rf * 65536:
             return PL_ABS_REFRACTORY, 0
-        if self.mode == 1 and not mask_open:
+        if self.mode == 1:
+            if not mask_open:
+                return PL_ABS_GATE, 0
+        elif self.mode == 2 and self.q_hat[self.bin_of(score)] > self.theta_tol:
             return PL_ABS_GATE, 0
-        if self.mode == 2 and self.q_hat[self.bin_of(score)] > self.theta_tol:
-            return PL_ABS_GATE, 0
-        delta = (self.phi_target - int(phase_act)) & 0xFFFF
-        if 0 < delta <= (dphi + 255) >> 8:  # target reached within the next input sample (ceil: never skip a crossing)
-            off = (delta * 256 * 2 + dphi) // (2 * dphi)  # round(delta*256/dphi)
-            self.since_fire = 0
-            return PL_FIRE, int(off)
-        return PL_ABS_NOCROSS, 0
+        delta_q8 = ((self.phi_target - int(phase_act)) & 0xFFFF) * 256
+        if delta_q8 <= 0 or delta_q8 > dphi:
+            return PL_ABS_NOCROSS, 0
+        self.since_fire = 0
+        return PL_FIRE, (2 * delta_q8 + dphi) // (2 * dphi)
 
     def label(self, b, err_angle):
-        """ACI: q <- q + gamma*(1[err>q] - alpha), integer Q16, arithmetic shift, clamped to uint16."""
+        """ACI q <- q + gamma*(1[err>q] - alpha); Q16, round-half-up shift, clamped to [0, 65535]."""
+        if not 0 <= b < 4:
+            return
         q = self.q_hat[b]
-        miss = 65536 if err_angle > q else 0
-        self.q_hat[b] = int(min(max(q + ((self.gamma * (miss - self.alpha)) >> 16), 0), 65535))
+        up = self.gamma * (65536 - self.alpha)
+        dn = self.gamma * self.alpha
+        q += ((up + 32768) >> 16) if err_angle > q else -((dn + 32768) >> 16)
+        self.q_hat[b] = min(max(q, 0), 65535)
 
 
-def run_gate(gate, phase_act_rad, f_hat, mask, fs, score=None):
-    """Feed a method's actuation-phase stream through the gate. Samples with NaN phase/f_hat are skipped
-    (no call). Returns fire sample indices (actuation-trigger = i + offset) and offsets."""
-    ang = to_angle(np.nan_to_num(phase_act_rad))
-    dq = dphi_q8(np.nan_to_num(f_hat, nan=1.0), fs)
-    ok = np.isfinite(phase_act_rad) & np.isfinite(f_hat)
+def run_gate(gate, ang, dq, valid, mask, score=None):
+    """Feed one method's stream through a gate object (Python Gate or gate_c.CGate), every sample.
+    ang: uint16 angle, dq: dphi_q8 (int), valid: bool (invalid -> dphi=0, which abstains with FREQ but still advances
+    the refractory counter). Returns (fire sample index array, offsets, per-sample flags uint16)."""
+    n = len(ang)
+    flags = np.zeros(n, np.uint16)
+    offs = np.zeros(n, np.int16)
     gate.reset()
-    fires, offs = [], []
-    for i in np.where(ok)[0]:
-        fl, off = gate.step(int(ang[i]), int(dq[i]), int(mask[i]), 0 if score is None else int(score[i]))
-        if fl & PL_FIRE:
-            fires.append(i + off)
-            offs.append(off)
-    return np.array(fires, int), np.array(offs, int)
+    ang, dq, mask = ang.tolist(), dq.tolist(), np.asarray(mask).tolist()
+    sc = [0] * n if score is None else np.asarray(score).tolist()
+    ok = np.asarray(valid).tolist()
+    for i in range(n):
+        f, o = gate.step(ang[i], dq[i] if ok[i] else 0, mask[i], sc[i])
+        flags[i], offs[i] = f, o
+    idx = np.where(flags & PL_FIRE)[0]
+    return idx + offs[idx], offs[idx], flags
 
 
 def n_alpha_cycles(gt_phase, mask_valid=None):
