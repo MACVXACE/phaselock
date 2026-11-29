@@ -4,7 +4,9 @@
 
 **Prepared:** 2026-11-29
 
-**Source:** `SPEC.md` v0.4, SHA-256 `1c6a184be8c7e65980c1a50c88fb09512f1828736e6e994435c5e90927256fc9`. Sections 6–9 below are copied verbatim from that file, followed by its §14 amendment log. Inline tags such as `[G2-R2-4]` are review-trace identifiers and can be ignored.
+**Source:** `SPEC.md` v0.4, SHA-256 `01b008961a1f8c92f10dc3b4df23a834ca6025f4bba5fc04d8460fc20f6fec40`. Sections 6–9 below are copied verbatim from that file, followed by its §14 amendment log. Inline tags such as `[G2-R2-4]` are review-trace identifiers and can be ignored.
+
+**Frozen configuration:** `benchmarks/configs/frozen.json`, SHA-256 `80db4f103cbd8f84efc74584e5c9bb998b21f642755e8068f99b671970a72ff7`, committed in git commit `59a9004c26a4ca33a23c6ebf45a9a68719a82a5b` (freeze commit). The frozen protocol is that file plus the repository code at that commit. The test runner refuses to open test data unless the committed hash matches and an OSF registration ID is supplied.
 
 **Data status at the time of preparation:** no test-subject data (ds004148 test subjects, any session) and no LEMON data has been accessed. The 20 development subjects (S1 and S3, eyes-closed) were used for kernel fidelity checks and for tuning, as the protocol allows. Their S2 files were downloaded and channel-reduced but never loaded by any analysis. Every data access is recorded in a file-access audit log (§6.4, test T15).
 
@@ -230,6 +232,8 @@ Test: one-sided Wilcoxon signed-rank test on per-subject paired differences.
 | `LOSS` | Upper confidence bound < 0 |
 | `INCONCLUSIVE` | Anything else |
 
+**Precedence (v0.4, founder decision 2026-11-29).** The conditions are checked in this order: `WIN`/`SMALL_WIN`, then `LOSS`, then `TIE`, then `INCONCLUSIVE`. When both the `TIE` and the `LOSS` conditions hold (both bounds inside ±SESOI and the upper bound < 0), the flag is **`LOSS`**.
+
 H1b gets its own flag, built the same way with a SESOI of 5 percentage points of wrong-half-cycle rate.
 
 **Power `[G2-R2-4]`.** On the dev subjects only, the SD of the paired differences is estimated. From it we compute the minimum detectable effect (MDE) for a Wilcoxon test with n = 40, α = 0.025 and power 0.8. If the MDE > SESOI, the result is reported **as underpowered for the SESOI**. This is pre-registered; the sample is not changed.
@@ -321,6 +325,8 @@ All changes were made with dev data only. The access log `data/access_log.jsonl`
 | A4 | Format erratum: biquad state and forecast/quadrature carry 8 extra fractional bits (int32 storage); Q24 LUT index | §3.3 | commit a9cce31; T13 bounds still pass (biquad accumulator 54 bits < 56) |
 | A5 | Operational definitions 1–10 | §9.7 | `src/py/phaselock/pipeline.py`, `src/kernel/pl_gate.c`, `src/py/phaselock/baselines/`, `src/py/phaselock/conformal.py`, `src/py/phaselock/stats.py` |
 | A6 | Kernel implementation details not in v0.3 (engineering, §10–§12 class): the AGC's x² term is capped at 16·p; the ridge δ is also applied as R + δI inside the DCD solve; phase_act is extrapolated per input sample between AR steps | §3 | `src/kernel/pl_agc.c`, `src/kernel/pl_ar.c`, `src/kernel/pl_kernel.c` |
+| A8 | Result-flag precedence: `LOSS` before `TIE` when both hold (the v0.3 table overlapped) | §9.2 | `src/py/phaselock/stats.py::result_flag`, `tests/test_stats.py::test_flags` |
+| A9 | T9 pass rule (median over the 20 dev subjects meets every limit) confirmed by the founder; frozen candidate passes, per-subject counts p99 16/20, trigger match 19/20 | §3.4 | `benchmarks/results/20261129T142938Z_t9_fidelity_dev/run.log` |
 | A7 | §7.2 names the gate function `pl_gate_step` (v0.3 said `pl_gate_schedule`) | §7.2 | `src/kernel/phaselock.h` |
 
 **Dev result that motivated A1, stated so the registration is honest.** On the v0.3 grids (pre-fix kernel), c-ecHT beat PHASELOCK on 17 of 20 dev subjects: mean paired difference −2.3°, 97.5% bounds −3.3° to −1.3°. H1a is nevertheless kept unchanged as a superiority hypothesis (founder decision 2026-11-29).
