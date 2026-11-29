@@ -99,11 +99,12 @@ def paired_summary(d, alpha=ALPHA):
 
 
 def result_flag(p, lcb, ucb, sesoi=SESOI_DEG, alpha=ALPHA):
-    """SPEC §9.2 flag, evaluated in table order. Passing = p < alpha and LCB > 0."""
+    """SPEC v0.4 §9.2 flag. Order: WIN/SMALL_WIN, then LOSS (takes precedence over TIE), then TIE, then INCONCLUSIVE.
+    Passing = p < alpha and LCB > 0."""
     if p < alpha and lcb > 0:
         return "WIN" if lcb >= sesoi else "SMALL_WIN"
-    if lcb >= -sesoi and ucb <= sesoi:
-        return "TIE"
     if ucb < 0:
         return "LOSS"
+    if lcb >= -sesoi and ucb <= sesoi:
+        return "TIE"
     return "INCONCLUSIVE"
