@@ -60,10 +60,13 @@ def test_lock(tmp_path):
         R.check_unlock(True, "abc12", cfg, tmp_path / "h")
 
 
-def test_repo_draft_config_is_locked():
+def test_repo_frozen_config_still_requires_osf_id():
+    """The config was frozen and its hash committed (59a9004), so the hash conditions now hold; the OSF id is still required."""
     import run_eval as R
-    with pytest.raises(SystemExit):
-        R.check_unlock(True, "abc12")  # real frozen.json: no committed frozen.sha256
+    for bad in ("", "abc", "ABCDE", "abc123"):
+        with pytest.raises(SystemExit):
+            R.check_unlock(True, bad)
+    assert R.check_unlock(False, "4r79m") is False
 
 
 def test_data_layer_refuses_test_subject():
