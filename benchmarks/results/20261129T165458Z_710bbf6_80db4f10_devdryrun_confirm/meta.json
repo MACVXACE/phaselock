@@ -1,0 +1,367 @@
+{
+ "run_id": "20261129T165458Z_710bbf6_80db4f10_devdryrun_confirm",
+ "mode": "devdryrun",
+ "label": "DEV-DRYRUN",
+ "git_sha": "710bbf6f2bb73c75480f2ec5a5462661ea7da0c9",
+ "dirty_src_benchmarks": true,
+ "config_sha256": "80db4f103cbd8f84efc74584e5c9bb998b21f642755e8068f99b671970a72ff7",
+ "osf_id": null,
+ "frozen_sha256_file": "80db4f103cbd8f84efc74584e5c9bb998b21f642755e8068f99b671970a72ff7",
+ "dataset_checksums_raw_sha256": {
+  "sub-01/session1": {
+   "eeg": "022b9f34914e4314f4d9e45d17bc367031c9d9d879ea983a8d6eb43f7affbc47",
+   "vhdr": "b3f437f5e1cc95b3dbedb989d9c637c832ae4406b55782f8c8aeeb2fefc96061",
+   "vmrk": "c75c687404dd131319d45f76fe131af5bdbbe6d880ca2cf426a5fc1e99b5d1e4"
+  },
+  "sub-01/session3": {
+   "eeg": "8b62417ab02b8f05f3588808b59e30ba9ceb60bd3e05359dedac1d497e268e7f",
+   "vhdr": "8c4f242e62f2cdadb264bd3601b1da3f0e0db4c54685376864482b8ea241effd",
+   "vmrk": "49f88afed1b401ea96acd5506f8172cdb710bd3f7b6afcda290d369fdacb3567"
+  },
+  "sub-03/session1": {
+   "eeg": "cb135f4e93d2a5a76ff04c791934f9a73fe050297e8bcc49cb0f7e04f27b0eb3",
+   "vhdr": "32e38ca5bde5307c6b330154b3bcb9221606db55bfa65b6cde4e3c3a1d38b841",
+   "vmrk": "c6acfec119732da4329364d1de616a885898bf0230dc523565aadec74d959c96"
+  },
+  "sub-03/session3": {
+   "eeg": "425ab9c8b207e194cc6f57e0291e1cba05c4143b56e6d6fc99d3df985991759d",
+   "vhdr": "f5215281d92a0a95d9db9380bd4731896dbd80ed0bd60b97ba0e5f13f201f120",
+   "vmrk": "d10f062e09acf158c1d04cd87b04053faf2f37a9d58d2bf51f95bbe9c47147d9"
+  },
+  "sub-12/session1": {
+   "eeg": "e79d482b51a0e673323300c3ff500afea29ec4d24b809abc288f1321e678744c",
+   "vhdr": "00c66d18e732e75180c9f670f2b28a0c729d05253e0f5cee4bdbee3621f03166",
+   "vmrk": "a6601c0f06aa60aec9dec131ac7a77989cf73d546377a5aadcaf94974a267aa0"
+  },
+  "sub-12/session3": {
+   "eeg": "d12374097da3214a37492ae8b47cbcdab73417204455ba077d4a0f2088073191",
+   "vhdr": "c178fd6e1b4b8ef70373be9e02c0bdce12bbb0fd4a263446eaa7d225ec177cab",
+   "vmrk": "ac5d0f8e388c7c9090511689e2100f3818dfef94926604eefa2f008507ff2593"
+  },
+  "sub-16/session1": {
+   "eeg": "b17be54bdef54b75f9c707cd72862ffb0f8171e128dfc5b09088a0483b26c80b",
+   "vhdr": "371ac606e20a4008ba7ed5db649820f59a71e2ff356f04f25299a4dfa1ebc0ba",
+   "vmrk": "7a083c26a37b56e0706c45d0fe40b403a29c3f07b87aa064762540cd0bcd35b2"
+  },
+  "sub-16/session3": {
+   "eeg": "0854632e690bb27319cb84c3a080f02f100dd15a492d69f59bbd7d4376577022",
+   "vhdr": "d8ae9f9a526d3a3b08cd19549baa7d75cee9fcb9a251adb28f16db615787ba8f",
+   "vmrk": "c1ba6683201975e905b68b5f2590e6703384dd18a3f78ee41599d2c3d1c86f9f"
+  },
+  "sub-17/session1": {
+   "eeg": "205b10d7b7a5775c9757cfb42557e3d349527dee8a19945c1a42b5df64e57979",
+   "vhdr": "3bad8d761ab7df947643b0afa72d9619b0cc8c0f6fbb9d978438134da6a11b71",
+   "vmrk": "71c1ed9e7f459024e2e0e43db43eaf62e25cb1aa7ef5025cda664536488aedb6"
+  },
+  "sub-17/session3": {
+   "eeg": "fe703284766527ece3ceb14e4931d5e0f58d7dd912d7b15828f9523425416eed",
+   "vhdr": "b92802f261033585a5a4efddc8fb683a51dd64addc460bcd4616761a5d62a428",
+   "vmrk": "a1f6160971faa3f61027531cefebd2403f7e28281546f19aa8360c101e9386f7"
+  },
+  "sub-18/session1": {
+   "eeg": "53e57ec96918b2d2d5a32bf55c05a989e4e481eb67a6bc5bca12c788cf46d03a",
+   "vhdr": "1636e472366306e2f36ae5802bf2bd8ca0c823ddb63e4c4de78bfab659599ff0",
+   "vmrk": "7bc3d8792c7265c61a70bdaf3e6593d769375a9e630fa76b1072e61c9624e793"
+  },
+  "sub-18/session3": {
+   "eeg": "6202e638534e59742386381f9eaf671b539b7a7ecfdb4212fc90d8e8f74b6af0",
+   "vhdr": "2cc97bebf79722ac53a6ef7551b73ade76b24abee52902bcc2ca0e5d8cc3ed94",
+   "vmrk": "2ccd3b1c1cf01b5a84e362a45a1e72191a642cef07ba8adf9a074ee5efa7230b"
+  },
+  "sub-23/session1": {
+   "eeg": "37cae3b6ca8e56a00d2f6ce81a4cf72e184009fff9ff0e9f2a629beb8ead2e32",
+   "vhdr": "941d41f6ca3b20f5ada9b5d96aada321ed229e4bad6a4c9d103dd269da275080",
+   "vmrk": "b5a3ba6e1befd2129cb94d53d1aa08fa352a6c7a509bdea5b79b83ec13458c65"
+  },
+  "sub-23/session3": {
+   "eeg": "43fd74dd102bd3c11539ec3cc1513ebd58d76a3109d67f7d2b84a8b510dd986f",
+   "vhdr": "d85ce5a10e19f82ca5ad946a40c6d951ca73dc112789849783d240010535bcc7",
+   "vmrk": "06e95499406b4344fe73c988e5a86ca81a22ac41b89dab6d6fd498f2cfa3e8e9"
+  },
+  "sub-27/session1": {
+   "eeg": "18006013b2d4e072187afd8f5723baf08ae5977d49fe1f403645e89b94109cff",
+   "vhdr": "d200971ddd9ee6c40c8864eb1922b5c0ef5780b5de48aaf1b05511d6a0e4b8ec",
+   "vmrk": "c34f5b8a63ce0a461724c258ea2038924bd84023265c7e3f90a5e313e5ddbe68"
+  },
+  "sub-27/session3": {
+   "eeg": "b977819a084339a1a9fdb160b1432d603266bb8e5c2f2b924e3b041486377d95",
+   "vhdr": "91a8fe3161a76968ac65b44544fb66da6fa80f8dbfa54d1f044803fa955611ec",
+   "vmrk": "e01aa8c16184571e6c56347c7be700512a6862bbaf1036ef5f522f783f59b7c5"
+  },
+  "sub-28/session1": {
+   "eeg": "ea43587870a667466f79cd981549eba3c17126bf90333416d07c6fc72eecc6d8",
+   "vhdr": "ff9ad616d90a86c34ba8d968db3241658f3b7172ea0a2fda816a5a5422b1cdc1",
+   "vmrk": "ea1963ace176d969dd39d9243165e60347944fc367e514da8316290cd4ae736d"
+  },
+  "sub-28/session3": {
+   "eeg": "f2db62f71d1b8e39968e4d7a12561874223bd790d5aecff87d3fc0792de11913",
+   "vhdr": "76d4ddeb6c9295e67d666332858665849b44eab1c59fac508001a2c3d3f45e6d",
+   "vmrk": "47e040db47f1dc39a2818780efe93d9ce39e239cf64ecce28acbc17614749946"
+  },
+  "sub-30/session1": {
+   "eeg": "90897e56745f8fe296cba5c0ede583492e3f426bce0fa75692b080ff84472065",
+   "vhdr": "6e2b5dfe85934fb1c5590c88faebfff1872c20c02fe1e72355fd23d3f248f0a9",
+   "vmrk": "7784f2a23d5a6a4bc43c6873e66099db27572423de836a8dc1fedcf520f24b94"
+  },
+  "sub-30/session3": {
+   "eeg": "2ae057e7837f88ca219d0cf7eeb174ca87e6b6bfc1a189e931a581cc8573d93a",
+   "vhdr": "d7eaa9d2fa2e1bc29724ee9b35695186333995644dd43375cd6cd76e8e666498",
+   "vmrk": "8b8dec343ab56a11090ea65cb1aa2acd8cb69a7cc6a6c5d9e14ced5d38e56f9f"
+  },
+  "sub-31/session1": {
+   "eeg": "454a6b5d41884c5d2bdc62e925bc55147a83819c7469f1ebdc2ed8268b88464f",
+   "vhdr": "a722784b4eaf289b2185b1f76c68fa2736333ecd19b5be795e86e9dd961597cc",
+   "vmrk": "90e2be3f8b9c3a1abfe9d27115fb1b2b2539933ef899c85e55ca18f6a8fca4ed"
+  },
+  "sub-31/session3": {
+   "eeg": "00a12c2bc6827147852ff850b19ba1dbb5a025583cc7b797a96cf801c69dc9aa",
+   "vhdr": "125251e1120089052c3f2d304e5ab1c5f19a4b781c2f0db207177778a550ad8a",
+   "vmrk": "7b07885db9804b3d90816f88641fa0b084953b816b0e43af3f92b6c560d1111e"
+  },
+  "sub-38/session1": {
+   "eeg": "aed9c16dc0bce5a20e5577e62729e344a6a907eb31378bd5035599c2b1bedf91",
+   "vhdr": "72aa8c948e30eae0ee6e559d753cf9137e4abad37f8db830ce07965496cbd17b",
+   "vmrk": "11cb4755e042e0256bfb04db410e5dee56f35973b7a63b9c7218863ee3eefa86"
+  },
+  "sub-38/session3": {
+   "eeg": "15239bec6292261724ab4ef99cbe1e953d89bacfc9c4424ce10198a50b8881a0",
+   "vhdr": "363d61ed135519ce5219f775edb211dfd7d71cbde4cf24746fb8f29076a130ac",
+   "vmrk": "04bc0b5bcaa840082d631d1a0f00614cc27544a428ac2c675e2dbfd3004bda99"
+  },
+  "sub-40/session1": {
+   "eeg": "15fd51014b974a65706e949a820445da56ba7458add5106aac0cb90f2d197510",
+   "vhdr": "7204715ad39602fc1ad2ebd6e58916a60f0d8046701f780ec87182679694c310",
+   "vmrk": "5d0c3cbcaee04fe9dd7228ac3f947cb3e12662bcf3730588f5af265d65530ef8"
+  },
+  "sub-40/session3": {
+   "eeg": "e5b3cf6994f7a14a14550b9e67860b88dc0a0db4aaa66dbb0c0c1d9961b517b4",
+   "vhdr": "0669e0ae4e07b372490a96f484d7a7cbca79aecb8113e3816436a3418bbd5dc1",
+   "vmrk": "1ad2f0161caddd7465e46e1c950ea76b5758fefc0f3f00d338d24b4839836fab"
+  },
+  "sub-42/session1": {
+   "eeg": "3eb719db93334bc5117f602ce7b194b5befdbdc2287b26ad80a0595d9e472125",
+   "vhdr": "24679769dfb6cdf8e243f0671c295d97148c3e50adf60c134355e77eee8ba1cb",
+   "vmrk": "9b0cbc907630c087e3feb236e45315f1606ec0a14d1059671527ad53acb14698"
+  },
+  "sub-42/session3": {
+   "eeg": "e3269b36063a236cecdd6a59e507a8fe68be40caf0dfe2a665a7212cb63fe18d",
+   "vhdr": "371ab94d54493d6444ed4a01a67f87ec8f82fb639d993058c709356bb9df5d03",
+   "vmrk": "5455db873900755f7a71265f8325c5dc508e587e403aad9745d1047a63085807"
+  },
+  "sub-43/session1": {
+   "eeg": "7db98e40b31d6de33c250dadbb71a75cecc2f0661cf73d27a42dd42290d6fbf0",
+   "vhdr": "506eae6e5ec682b055530efd0533c2c14f26e0f8b3b2b7259f698c2fb6e2286b",
+   "vmrk": "40c2eef0e753348441da448734382ca7c62d63b91a8d765002de668245f7edd5"
+  },
+  "sub-43/session3": {
+   "eeg": "315469683997061be082a7f4650bd7ba8775106336d724023b3c6a94062c4499",
+   "vhdr": "8a9e138e412127277208b3e548ddab253988a229232366454678a4a737d04d39",
+   "vmrk": "4250aa12c76f32fb2bee9681cb14f85a35e086f73f39ca4f590d0dc4391330b6"
+  },
+  "sub-47/session1": {
+   "eeg": "4506a6c9aa7a674ff3bff548c6b3c779b026cec18fdb59c8ac182ee03ce55265",
+   "vhdr": "25c08bb80c7162fc6446b607d194d669ecdb9491643332fe3c0884c9723323ad",
+   "vmrk": "992ee5c3ca1cab90cd82c0581dd6ea3a21208f8d51494175f6e6ed32f66207fe"
+  },
+  "sub-47/session3": {
+   "eeg": "d47a36aa375fe9fe9232a3999d13bdf6d674253b74a91b66f34c50417bfb11af",
+   "vhdr": "f6b0c592e7e84d9c346f087d29979f5a6eba3f05efd09b9fe15436344a12e3cc",
+   "vmrk": "68215f6e64a0b0279f7479ce5db863932c1af6ce2ad03be5333b84f5db7ff2bf"
+  },
+  "sub-48/session1": {
+   "eeg": "8eb5ae2f9468e8b3984ce5171d02177b7e05bc8733e46477eaae46afa4f71bc4",
+   "vhdr": "08b94d5645b954070cee6de9c035a1f449e98bf3c548580833e25f6501f818f1",
+   "vmrk": "7838795fcab095c4c4c920f375f1033e7a0883ec2a0eeb63d54c008a1c4512a3"
+  },
+  "sub-48/session3": {
+   "eeg": "b57d01029387090fc620709cd27ab7d59bb5607a7a2800bef5530fc049503981",
+   "vhdr": "885563b7a7133c4bec11a5466b18c9783e66cacc45b34b70eb82eccb81c63e69",
+   "vmrk": "7c5d2ceded706e4329e0fb02316b417101b871151841bbe89a7a5077bbe891ac"
+  },
+  "sub-49/session1": {
+   "eeg": "a7ca469bcbe4ed56af5e6d8373032f814860da5ec5a6b0ea3b392baf1315701b",
+   "vhdr": "47efcacade778f794a31206280c3f83c1498e1318546c7181049ee4eb66cf50b",
+   "vmrk": "b4dbf338e47a5f9951a35acbc3217df160025dfa1061b56525f1569d7f026927"
+  },
+  "sub-49/session3": {
+   "eeg": "781d25133c8da98173c717846447d0db9897dbd0ca1fd72777a2aa259bea4d45",
+   "vhdr": "dc11910a8dfdf388377b4d65f88f21d40ff9f6ca29f0146ad268a90e44603501",
+   "vmrk": "1124a0d9c7a329906bcd3553a71158790c63cce6532e471764192ef128549523"
+  },
+  "sub-58/session1": {
+   "eeg": "904f39b8d4d429faa05905b8d4987dc8d74a13f8bf7c14c699b42c8191678f4c",
+   "vhdr": "2501014bbd135d050b3a4ba025ad7a0ccaf3e4cb508cd7fdc87222110e6b3ea0",
+   "vmrk": "b2a668f93db2913e6c733688d6838f11e8743bd3954b49dbc2c5b3ac07bcb51c"
+  },
+  "sub-58/session3": {
+   "eeg": "a592dc4843019ad78d68f8365e5181579db850054e1a8445cf5ed5fc66afa959",
+   "vhdr": "ce2fc3412cc70936f2190faa8fe39248146f2858e302ae173815feab9d07d115",
+   "vmrk": "f98b54156ab583345b192a7f088174a7aa17814c6b308921caf4012d2639dafa"
+  },
+  "sub-60/session1": {
+   "eeg": "d0eed2fe54c088a9b87122325e9e52b5dbf2f511f61326365896db1074040106",
+   "vhdr": "0b8894718597fc77f77750f13bc015edf6c26ce6f14fa13d85a3f2ca9f75e8f4",
+   "vmrk": "68ffd37e866d9c1bc58f9ba6f18b716486018574bb3ac8d71d684705ea07fbd2"
+  },
+  "sub-60/session3": {
+   "eeg": "e549742814147caa4662991155aa9556026c1b5ce462a2f8927713a88fdb1804",
+   "vhdr": "74d77d94c08fec09ead23099d31b9267257b1559db06ad0c1fc2067db580c784",
+   "vmrk": "144ebf31076e51c11bab0cf1b6254e573fbc093cfab2b573e69e60ca5ebe7cd3"
+  }
+ },
+ "subjects": [
+  "sub-01",
+  "sub-03",
+  "sub-12",
+  "sub-16",
+  "sub-17",
+  "sub-18",
+  "sub-23",
+  "sub-27",
+  "sub-28",
+  "sub-30",
+  "sub-31",
+  "sub-38",
+  "sub-40",
+  "sub-42",
+  "sub-43",
+  "sub-47",
+  "sub-48",
+  "sub-49",
+  "sub-58",
+  "sub-60"
+ ],
+ "n_subjects": 20,
+ "access_log_rows_before": 1307,
+ "access_log_rows_after": 1387,
+ "access_log_rows_added_roles": [
+  "dev"
+ ],
+ "python": "3.13.17",
+ "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+ "packages": {
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "mne": "1.13.2",
+  "meegkit": "0.2.0"
+ },
+ "cecht_commit": "75cc65b29fe8afa43310baad7179fcc0867507cf",
+ "frozen_consistency": {
+  "d_act_s": {
+   "frozen": 0.01,
+   "code": 0.01
+  },
+  "d_cmp_samples": {
+   "frozen": 1,
+   "code": 1
+  },
+  "sigma_act_s": {
+   "frozen": 0.0,
+   "code": 0.0
+  },
+  "fs": {
+   "frozen": 500,
+   "code": 500
+  },
+  "cal_session": {
+   "frozen": "session1",
+   "code": "session1"
+  },
+  "score_session": {
+   "frozen": "session3",
+   "code": "session3"
+  },
+  "channel": {
+   "frozen": "primary",
+   "code": "primary"
+  },
+  "gt_margin_s": {
+   "frozen": 1.0,
+   "code": 1.0
+  },
+  "tracker_P_f": {
+   "frozen": 7,
+   "code": 7
+  },
+  "gate.refractory_frac_q8": {
+   "frozen": 205,
+   "code": 205
+  },
+  "start_s": {
+   "frozen": 6.0,
+   "code": 6.0
+  },
+  "margin_s": {
+   "frozen": 1.0,
+   "code": 1.0
+  },
+  "phi_target_rad": {
+   "frozen": 3.141592653589793,
+   "code": 3.141592653589793
+  },
+  "own_gate.aci_gamma_q16": {
+   "frozen": 655,
+   "code": 655
+  },
+  "own_gate.aci_alpha_q16": {
+   "frozen": 6554,
+   "code": 6554
+  },
+  "own_gate.q_init": {
+   "frozen": 16384,
+   "code": 16384
+  }
+ },
+ "deviations": [
+  "D1: SPEC \u00a79 is silent on a subject with zero fired triggers. mean-abs-error contrasts (H1a, H2, H4, H5, H6, pairwise): that subject's error is set to 90 deg (run_tune.py rule, SPEC \u00a714 A2). Wrong-half-rate contrast (H1b): the subject's rate is set to 0.5 (the rate of a uniformly random phase, the analogue of 90 deg). The 0.5 rule is NEW and is disclosed as a deviation. Counts of filled subjects are reported per contrast (n_filled_*).",
+  "D2: H2-H4 Holm family. H3 (LEMON) is not run, so Holm is applied over the tested members {H2, H4} (m=2); the conservative m=3 variant (H3 counted as p=1) is also reported as holm_m3_adj_p. Decisions use m=2.",
+  "D3: secondary-hypothesis pass rule = Holm-adjusted p < 0.025 AND unadjusted one-sided 97.5% HL LCB > 0 (SPEC gives no LCB adjustment). Flags for secondary hypotheses are result_flag() evaluated at the Holm-adjusted p.",
+  "D4: H6 is gated by H1a only (SPEC \u00a79.3); Holm over the 3 GTs at 0.025.",
+  "D5: GT1/GT4 use IAF estimated on the FULL S3 record (SPEC 'IAF_full'; same value pipeline.load_ctx uses for the oracle bracket). GT3 is undefined outside its first/last landmark: such actuation instants are dropped from the GT3 cell (counted in n).",
+  "D6: strata edges are per subject over the valid scoring window: amplitude = GT1 envelope at the actuation instant (deciles; also terciles for the 'better gating' check), GT2 circular variance at the actuation instant (terciles). Across-subject strata statistics use only subjects with at least one fire in the stratum (n reported); no filling.",
+  "D7: pairwise baseline comparisons are over all 21 pairs of the 7 methods (SPEC says 'five baselines'; the registered set has six), mean circular absolute error, primary cell, descriptive one-sided HL summary of err(a) - err(b).",
+  "D8: ACI coverage pass rule uses long-run miscoverage over all S3 delayed-labelled candidates (miscoverage_all); a subject with no labelled candidates counts as NOT within 0.10 +- 0.05. Headline channel = forehead (the H1b object); primary channel also reported.",
+  "D9: the sigma=3 ms jitter and the random/oracle brackets use the same RNG seeding as run_extras.py (SEED + int(subject[-2:])). Brackets for the 6 baselines are computed with the same random mask and oracle mask as PHASELOCK's.",
+  "D10: MDE reported as pre-registered = DEV paired SD (tuning run) with SPEC \u00a79.7.9 approximation at n=40; the TEST paired SD is descriptive only."
+ ],
+ "dev_reference_check": {
+  "tune_PHASELOCK_max_abs_diff_deg": 0.0,
+  "tune_c-ecHT_max_abs_diff_deg": 0.0,
+  "extras_forehead_PHASELOCK|shared_mean_abs_deg_max_abs_diff": 0.0,
+  "extras_forehead_PHASELOCK|shared_mean_abs_deg_nan_pattern_equal": true,
+  "extras_forehead_PHASELOCK|shared_wrong_half_rate_max_abs_diff": 0.0,
+  "extras_forehead_PHASELOCK|shared_wrong_half_rate_nan_pattern_equal": true,
+  "extras_forehead_PHASELOCK|shared_yield_max_abs_diff": 0.0,
+  "extras_forehead_PHASELOCK|shared_yield_nan_pattern_equal": true,
+  "extras_forehead_PHASELOCK|own_mean_abs_deg_max_abs_diff": 0.0,
+  "extras_forehead_PHASELOCK|own_mean_abs_deg_nan_pattern_equal": true,
+  "extras_forehead_PHASELOCK|own_wrong_half_rate_max_abs_diff": 0.0,
+  "extras_forehead_PHASELOCK|own_wrong_half_rate_nan_pattern_equal": true,
+  "extras_forehead_PHASELOCK|own_yield_max_abs_diff": 0.0,
+  "extras_forehead_PHASELOCK|own_yield_nan_pattern_equal": true,
+  "extras_forehead_own_theta_tol_max_abs_diff": 0.0
+ },
+ "wall_s": 9471.861527204514,
+ "per_subject_wall_s": {
+  "sub-16": 5130.028066635132,
+  "sub-23": 5150.188294887543,
+  "sub-17": 5152.344433784485,
+  "sub-01": 5154.813085794449,
+  "sub-18": 5156.64695930481,
+  "sub-27": 5159.324678897858,
+  "sub-12": 5160.9373989105225,
+  "sub-03": 5181.278382062912,
+  "sub-28": 2735.564702987671,
+  "sub-30": 2773.031900882721,
+  "sub-31": 2775.9175140857697,
+  "sub-40": 2774.772198200226,
+  "sub-38": 2789.153823852539,
+  "sub-42": 2785.3550457954407,
+  "sub-43": 2784.860575914383,
+  "sub-47": 2799.1961438655853,
+  "sub-48": 1557.2318048477173,
+  "sub-58": 1529.9411499500275,
+  "sub-49": 1535.8252160549164,
+  "sub-60": 1531.5156998634338
+ }
+}

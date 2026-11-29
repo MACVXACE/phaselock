@@ -1,6 +1,6 @@
 """ds004148 access layer (SPEC §6). Every EEG file open/download/load goes through this module and
 is appended to data/access_log.jsonl (T15). Test-subject EEG is refused unless test_unlocked=True,
-which only benchmarks/run_eval.py may pass after the unlock checks."""
+which only benchmarks/run_eval.py / benchmarks/run_confirm.py may pass after the unlock checks."""
 import hashlib
 import json
 import subprocess
@@ -161,13 +161,16 @@ def reduced_paths(subject, session, data_dir=None):
     return d / f"{session}_ec.npy", d / f"{session}_ec.json"
 
 
-def reduce_file(subject, session, split, workdir, data_dir=None, log_path=None, fetch=download):
-    """Download one EC triplet, hash, open, reduce, write npy+json, delete raw. One file at a time."""
+def reduce_file(subject, session, split, workdir, data_dir=None, log_path=None, fetch=None, test_unlocked=False):
+    """Download one EC triplet, hash, open, reduce, write npy+json, delete raw. One file at a time.
+    test_unlocked is passed to fetch and open_eeg so a test subject is logged with role=test (and refused if locked)."""
+    fetch = fetch or download
     ks = ec_keys(subject, session)
     wd = Path(workdir) / subject / session
-    paths = {kind: fetch(k, wd / Path(k).name, subject, session, split, log_path) for kind, k in ks.items()}
+    paths = {kind: fetch(k, wd / Path(k).name, subject, session, split, log_path, test_unlocked=test_unlocked)
+             for kind, k in ks.items()}
     hashes = {kind: sha256_file(p) for kind, p in paths.items()}
-    raw = open_eeg(paths["vhdr"], subject, session, split, log_path)
+    raw = open_eeg(paths["vhdr"], subject, session, split, log_path, test_unlocked=test_unlocked)
     x, kept, avail = reduce_raw(raw)
     npy, js = reduced_paths(subject, session, data_dir)
     npy.parent.mkdir(parents=True, exist_ok=True)
@@ -239,6 +242,24 @@ def fetch_dev(split, workdir=None, data_dir=None):
             if reduced_paths(sub, ses, data_dir)[1].exists():
                 continue
             m = reduce_file(sub, ses, split, workdir, data_dir)
+            print(sub, ses, f"{m['duration_s']:.1f}s", "subs:", m["substitutes_required"], flush=True)
+
+
+TEST_SESSIONS = ("session1", "session3")  # S1 calibration + S3 scoring; S2 is not needed for the confirmatory run
+
+
+def fetch_test(split, unlocked, workdir=None, data_dir=None, log_path=None):
+    """Test subjects, S1 and S3 only, resumable. Refuses unless `unlocked is True` (caller must have passed
+    run_eval.check_unlock). Every access is logged with role=test."""
+    if unlocked is not True:
+        raise TestLockError("fetch_test: test data is locked (unlocked is not True)")
+    workdir = workdir or DATA / "raw_tmp"
+    for sub in split["test"]:
+        verify_naming(sub, list_keys(f"{PREFIX}/{sub}/"))
+        for ses in TEST_SESSIONS:
+            if reduced_paths(sub, ses, data_dir)[1].exists():
+                continue
+            m = reduce_file(sub, ses, split, workdir, data_dir, log_path, test_unlocked=True)
             print(sub, ses, f"{m['duration_s']:.1f}s", "subs:", m["substitutes_required"], flush=True)
 
 

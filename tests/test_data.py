@@ -44,7 +44,7 @@ def test_reduce_roundtrip_and_logging(tmp_path):
     src = tmp_path / "src"; src.mkdir()
     stem = "sub-01_ses-session1_task-eyesclosed_eeg"
 
-    def fake_fetch(key, dest, subject, session, split, log_path=None):
+    def fake_fetch(key, dest, subject, session, split, log_path=None, test_unlocked=False):
         from pathlib import Path
         import shutil
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -73,3 +73,71 @@ def test_substitutes_and_montage():
     x = np.arange(5)[:, None] * np.ones((5, 4), np.float32)
     assert np.allclose(data.montage(x, labels, "forehead"), 0.5 * (0 + 1) - 0.5 * (2 + 3))
     assert np.allclose(data.montage(x, labels, "primary"), 4 - 2.5)
+
+
+# ---------- fetch_test (confirmatory test-subject fetch path; exercised with mocks only, never for real) ----------
+SPLIT2 = {"dev": ["sub-01", "sub-03"], "test": ["sub-02", "sub-04"]}
+
+
+def test_fetch_test_refuses_when_locked(tmp_path, monkeypatch):
+    monkeypatch.setattr(data, "list_keys", lambda *a, **k: pytest.fail("network touched while locked"))
+    monkeypatch.setattr(data, "reduce_file", lambda *a, **k: pytest.fail("reduce touched while locked"))
+    for bad in (False, None, 1, "yes"):
+        with pytest.raises(data.TestLockError):
+            data.fetch_test(SPLIT2, bad, tmp_path / "w", tmp_path / "d", tmp_path / "log.jsonl")
+    assert not (tmp_path / "log.jsonl").exists()
+
+
+def test_fetch_test_only_test_subjects_s1_s3_never_dev(tmp_path, monkeypatch):
+    calls, listed = [], []
+    monkeypatch.setattr(data, "list_keys", lambda prefix, *a, **k: listed.append(prefix) or [
+        (v, 1) for s in data.SESSIONS for v in data.ec_keys(prefix.split("/")[1], s).values()])
+
+    def fake_reduce(sub, ses, split, workdir, data_dir=None, log_path=None, fetch=None, test_unlocked=False):
+        calls.append((sub, ses, test_unlocked, str(data_dir), str(workdir)))
+        return {"duration_s": 1.0, "substitutes_required": {}}
+    monkeypatch.setattr(data, "reduce_file", fake_reduce)
+    data.fetch_test(SPLIT2, True, tmp_path / "w", tmp_path / "d")
+    assert [(c[0], c[1]) for c in calls] == [(s, ses) for s in SPLIT2["test"] for ses in ("session1", "session3")]
+    assert all(c[2] is True for c in calls)
+    assert all(not any(d in p for d in SPLIT2["dev"]) for p in listed)
+    assert {c[0] for c in calls}.isdisjoint(SPLIT2["dev"])
+
+
+def test_fetch_test_logs_role_test_through_download_and_open(tmp_path, monkeypatch):
+    labels = ["Fp1", "Fp2", "T7", "T8", "O1", "O2", "Oz", "Fpz", "TP9", "TP10", "Cz"]
+    x = np.random.default_rng(0).normal(0, 10, (len(labels), 500)).astype(np.float32)
+    src = tmp_path / "src"; src.mkdir()
+    for ses in data.SESSIONS:
+        for sub in SPLIT2["test"]:
+            write_bv(src, f"{sub}_ses-{ses}_task-eyesclosed_eeg", labels, x)
+    log = tmp_path / "log.jsonl"
+    monkeypatch.setattr(data, "list_keys", lambda prefix, *a, **k: [
+        (v, 1) for s in data.SESSIONS for v in data.ec_keys(prefix.split("/")[1], s).values()])
+    seen = []
+
+    def fake_download(key, dest, subject, session, split, log_path=None, test_unlocked=False):
+        import shutil
+        role = data._guard(subject, split, test_unlocked)   # same guard as the real download
+        seen.append((subject, test_unlocked))
+        data.log_access(dest, subject, session, role, "download", log_path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(src / Path(key).name, dest)
+        return dest
+    from pathlib import Path
+    monkeypatch.setattr(data, "download", fake_download)
+    data.fetch_test(SPLIT2, True, tmp_path / "w", tmp_path / "d", log)
+    recs = [json.loads(l) for l in log.read_text().splitlines()]
+    assert {r["action"] for r in recs} == {"download", "open_raw"}
+    assert all(r["role"] == "test" and r["subject"] in SPLIT2["test"] for r in recs)
+    assert all(t for _, t in seen)
+    assert {r["session"] for r in recs} == {"session1", "session3"}
+    assert all(data.reduced_paths(s, ses, tmp_path / "d")[1].exists() for s in SPLIT2["test"] for ses in ("session1", "session3"))
+    assert not data.reduced_paths("sub-01", "session1", tmp_path / "d")[1].exists()
+
+
+def test_reduce_file_locked_test_subject_refused_before_any_io(tmp_path):
+    # without test_unlocked the real download guard refuses (no log row, no file)
+    with pytest.raises(data.TestLockError):
+        data.reduce_file("sub-02", "session1", SPLIT2, tmp_path / "w", tmp_path / "d", tmp_path / "log.jsonl")
+    assert not (tmp_path / "log.jsonl").exists()
