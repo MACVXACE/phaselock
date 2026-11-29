@@ -1,0 +1,55 @@
+{
+  "bench": {
+    "label": "host timing: MacBook Air Apple M2 (NOT MCU)",
+    "timer_tick_us": 0.0417,
+    "sizeof_pl_state_t": 2552,
+    "cfg": {
+      "fs_in": 500,
+      "D": 2,
+      "L": 8,
+      "P": 7,
+      "Nu": 4,
+      "Mb": 15,
+      "k": 3,
+      "n_sos": 1
+    },
+    "per_sample": {
+      "n": 1000000,
+      "p50_us": 0.2917,
+      "p95_us": 0.5,
+      "p99_us": 0.5,
+      "max_us": 48.2917
+    },
+    "per_10ms_block_5_samples": {
+      "n": 200000,
+      "p50_us": 1.125,
+      "p95_us": 1.4583,
+      "p99_us": 1.5,
+      "max_us": 49.125
+    }
+  },
+  "footprint": {
+    "size_output": "__TEXT\t__DATA\t__OBJC\tothers\tdec\thex\n844\t0\t0\t64\t908\t38c\t/var/folders/xd/x8yz3pcx6qqcyrdr4k45zp0c0000gn/T/tmpycg3s5t4/pl_agc.o\n284\t0\t0\t64\t348\t15c\t/var/folders/xd/x8yz3pcx6qqcyrdr4k45zp0c0000gn/T/tmpycg3s5t4/pl_dsp.o\n408\t0\t0\t32\t440\t1b8\t/var/folders/xd/x8yz3pcx6qqcyrdr4k45zp0c0000gn/T/tmpycg3s5t4/pl_cordic.o\n3740\t0\t0\t32\t3772\tebc\t/var/folders/xd/x8yz3pcx6qqcyrdr4k45zp0c0000gn/T/tmpycg3s5t4/pl_ar.o\n1212\t0\t0\t256\t1468\t5bc\t/var/folders/xd/x8yz3pcx6qqcyrdr4k45zp0c0000gn/T/tmpycg3s5t4/pl_kernel.o\n384\t0\t0\t96\t480\t1e0\t/var/folders/xd/x8yz3pcx6qqcyrdr4k45zp0c0000gn/T/tmpycg3s5t4/pl_gate.o",
+    "wasm_bytes": 13672
+  },
+  "op_count": {
+    "formula": {
+      "MAC": "L (pred) + L (R row) + 2L (e*u, ridge) + L*k (forecast) + 4 (quadrature) + 1 (amp)",
+      "add_compare": "(Nu + Mb)*L (argmax scans) + Nu*L (r column update) + ~6L (R/r forgetting, adds) + 80 (CORDIC: 16 iter x 5)",
+      "move": "(L-1)^2 (R diagonal shift) + L (history) + L*k (forecast buffer)",
+      "cordic_iterations": 16,
+      "integer_divides": "1 per AR step (score) + 1 per fire candidate (scheduler)"
+    },
+    "numeric": {
+      "L": 8,
+      "Nu": 4,
+      "Mb": 15,
+      "k": 3,
+      "MAC": 61,
+      "add_compare": 312,
+      "move": 81
+    },
+    "tag": "[ESTIMATED - UNVERIFIED ON SILICON]"
+  },
+  "config_file": "config.json"
+}
