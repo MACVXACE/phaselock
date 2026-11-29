@@ -6,7 +6,7 @@
 
 **Source:** `SPEC.md` v0.4, SHA-256 `1c6a184be8c7e65980c1a50c88fb09512f1828736e6e994435c5e90927256fc9`. Sections 6–9 below are copied verbatim from that file, followed by its §14 amendment log. Inline tags such as `[G2-R2-4]` are review-trace identifiers and can be ignored.
 
-**Data status at the time of preparation:** no test-subject data (ds004148 test subjects, any session) and no LEMON data has been accessed. The 20 development subjects (S1 and S3, eyes-closed) were used for kernel fidelity checks and for tuning, as the protocol allows; session S2 is unopened. Every data access is recorded in a file-access audit log (§6.4, test T15).
+**Data status at the time of preparation:** no test-subject data (ds004148 test subjects, any session) and no LEMON data has been accessed. The 20 development subjects (S1 and S3, eyes-closed) were used for kernel fidelity checks and for tuning, as the protocol allows. Their S2 files were downloaded and channel-reduced but never loaded by any analysis. Every data access is recorded in a file-access audit log (§6.4, test T15).
 
 ---
 
