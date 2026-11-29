@@ -1,8 +1,10 @@
-# PHASELOCK — SPEC v0.3 (Gate 2 APPROVED 2026-11-29; v0.3 = founder decisions G2-Q2/Q3)
+# PHASELOCK — SPEC v0.4 (Gate 2 APPROVED 2026-11-29; v0.3 = founder decisions G2-Q2/Q3; v0.4 = pre-filing amendments, founder-approved 2026-11-29, §14)
 
 **What this is:** a fixed-point C11 kernel that forecasts the phase of the alpha rhythm (8–12 Hz) causally and decides, at each opportunity, whether to **TRIGGER** (for example an acoustic pulse at a target phase) or **ABSTAIN**. It ships with a leakage-free benchmark against equally treated published baselines, run on replayed public EEG.
 
 **Status:** v0.1 was reviewed by the three jurors, and all three returned CONDITIONAL PASS (`docs/EXTERNAL_AUDIT_GATE_2.md`). v0.2 applies their must-fix items, and each change is tagged `[G2-…]` in the text. The jurors have not yet re-reviewed v0.2.
+
+**v0.4 (2026-11-29, before OSF filing, dev data only):** founder-approved amendments: extended tuning grids (§7.1), amended T9 fidelity limits (§3.4), a fixed-point format erratum (§3.3), and operational definitions that the Gate 3 build had to choose where v0.3 was silent (§9.7). Each is listed with its evidence in §14. No test-subject or LEMON data had been accessed when these were made.
 
 Nothing in this file is a measured result. After founder sign-off, **§6–§9 are frozen** and filed as an OSF pre-registration before any test-subject data is opened. §10–§12 (engineering) may change, and any change is logged. `[G2-R2-17]`
 
@@ -145,8 +147,10 @@ The phase-error budget follows from these numbers:
 |---|---|---|
 | x (input) | int32 | Binding quantises at 1/64 µV LSB (design choice) |
 | AGC p, gain | int32; int16 + shift | Q15 |
-| Biquad state | int32 | Q15 signal, Q2.30 coefficients, **int64 accumulator** |
-| u, forecast buffer | int32 | Q15, **saturated at ±2¹⁵** `[G2-HW-1]` |
+| Biquad state | int32 | **Q23** (Q15 signal + 8 extra fractional bits, `PL_BQ_FRAC`; v0.4 erratum, §14), Q2.30 coefficients, **int64 accumulator**. Only the final cascade output is rounded back to Q15. |
+| u (AR input) | int32 | Q15, **saturated at ±2¹⁵** `[G2-HW-1]` |
+| Forecast ŷ and quadrature | int32 / int64 | **Q23** (Q15 + 8 extra fractional bits, `PL_FC_FRAC`; v0.4 erratum, §14). `amp_q15` is rounded back to Q15. |
+| LUT row index | int64 | Q24 multiplier (`pl_lut_index`); nearest of 256 rows over 6–14 Hz (v0.4 erratum, §14) |
 | w | int32 | Q15, \|w\| ≤ H = 16; clamps counted |
 | **R** | **int64** | Q30. Prior peak was 35 bits on a different task; it is re-measured here (test T13). |
 | **r** | **int64** | Q30 |
@@ -187,13 +191,17 @@ Test T13 now asserts that every **observed max is ≤ its analytic bound**, and 
    - Python ctypes loading the same `libphaselock.dylib`
    - the WASM build under Node
    - arm64 and x86_64 (x86_64 only if a CI runner exists)
-2. **Fidelity (F12).** A float64 numpy oracle of the same algorithm is test-only and never benchmarked. On dev-subject data the fixed-point kernel must reach all of:
-   - circular \|φ_fx − φ_f64\| median ≤ 0.2° and p99 ≤ 1°
+2. **Fidelity (F12), as amended in v0.4 (§14, founder decision 2026-11-29).** A float64 numpy oracle of the same algorithm is test-only and never benchmarked. "Same algorithm" means it selects the same frequency-LUT row as the kernel (f̂ clamped to 6–14 Hz, nearest of 256 bins) and computes everything else in float64. On dev-subject data the fixed-point kernel must reach all of:
+   - circular \|φ_fx − φ_f64\| median ≤ 0.2° and p99 ≤ **1.5°** (v0.3: 1°)
    - gate-decision agreement ≥ 99%
    - trigger-time difference ≤ 1 input sample for ≥ 99% of matched triggers
-   - forecast SNR, fixed vs float, ≥ 40 dB
+   - **amplitude** SNR, fixed vs float, ≥ **30 dB** (v0.3: forecast SNR ≥ 40 dB)
 
-   These thresholds are pre-registered. If they fail, the kernel is reported as failing fidelity; the thresholds are not loosened.
+   **Protocol:** the frozen PHASELOCK configuration; each of the 20 dev subjects; S1, primary montage, first 60 s, scored after 6 s. Each metric is computed per subject. **T9 passes iff the median over the 20 dev subjects meets every limit.** Per-subject pass counts are always reported beside it.
+
+   **Why the limits moved.** The kernel's DCD-RLS stage spends all its updates every step without converging, so any rounding flips its discrete coordinate decisions. Two float64 oracles that differ only by ±0.5 LSB (or 2⁻⁸ LSB) of input noise already disagree by a p99 of about 1.0–1.1° and an amplitude SNR of 31–34 dB, and an integer mirror reproduces the kernel bit-exactly. The new limits are set at that float-vs-float floor, with margin. Evidence: `benchmarks/results/20261129T100508Z_t9_fidelity_dev/` and §14.
+
+   These thresholds are pre-registered as amended in v0.4, before filing. If they fail, the kernel is reported as failing fidelity; the thresholds are not loosened again.
 
 ---
 
@@ -344,13 +352,17 @@ The PLL baseline was dropped to fit the timebox.
 
 | Method | Grid | Points |
 |---|---|---|
-| PHASELOCK | L {8, 16} × P {9, 11, 13} × D {2, 4} × band {IAF±2, IAF±3}. Fixed: 2-pole band-pass, two-sample quadrature. | 24 |
-| c-ecHT (H1a comparator) | band {IAF±1, ±2, ±3} × filt_order {1, 2} × window {0.5, 1, 2, 4} s | 24 |
+| PHASELOCK | L {12, 16} × P {7, 9} × D {1, 2} × band {IAF±1, ±1.5, ±2}. Fixed: 2-pole band-pass, two-sample quadrature. | 24 |
+| c-ecHT (H1a comparator) | band {IAF±3, ±4, ±5} × filt_order {1, 2} × window {0.125, 0.25, 0.375, 0.5} s | 24 |
 | ecHT | Same grid as c-ecHT | 24 |
-| phastimate-AR | window {250, 500} samples × AR order {15, 30}. Published FIR 8–13 Hz, edge 64. | 4 |
-| Fourier (CL-phase) | window {0.5, 1, 2} s | 3 |
+| phastimate-AR | window {500, 1000} samples × AR order {30, 50}. FIR 8–13 Hz, scaled to 500 Hz (§9.7). | 4 |
+| Fourier (CL-phase) | window {0.25, 0.375, 0.5} s | 3 |
 | ETP (CL-phase) | Published settings (3 min of training rest) | 1 |
-| Burg-AR (2611.05374) | order p {10, 20, 30} × context C {0.5, 1} s × biquad band {IAF±1, IAF±2} | 12 |
+| Burg-AR (2611.05374) | order p {30, 40, 50} × context C {1, 1.5} s × biquad band {IAF±2, IAF±3} | 12 |
+
+**v0.4 grid extension (§14).** Dev tuning on the v0.3 grids put nearly every method's best point on a grid edge. Every grid was therefore moved past the edge it hit, keeping each method's grid size unchanged. Two dimensions cannot move further and are stated as limits rather than extended: **L ≤ 16** is the static-memory budget (§5, `PL_MAX_L`), and **filt_order = 1** is the smallest ecHT/c-ecHT filter order. A best point that again lands on an edge is reported, not chased: the grids are fixed at filing.
+
+**Selection rule (v0.4).** For each method, the chosen point minimises the **median over the 20 dev subjects of the per-subject mean circular absolute error** in the primary cell (§9.2: S1 calibration, S3 scoring, Oz–mean(TP9,TP10), GT2, D_act = 10 ms, σ_act = 0, shared mask). Ties go to the first point in grid enumeration order. A subject with no fired triggers at a point is scored at 90°.
 
 **Port validation.** The MATLAB originals cannot be run without MATLAB. Each Python port:
 - is validated with GNU Octave on golden vectors if Octave runs the code, and is otherwise labelled **"reimplementation — not numerically validated against the original"**;
@@ -360,7 +372,7 @@ The PLL baseline was dropped to fit the timebox.
 
 1. **Same input.** Every method sees the same causal input stream: after S0 and the DC block, with no AGC, since baselines take float.
 2. **Same latency compensation** (§4).
-3. **Same gate.** Phase, amplitude and frequency from every method go through the same `pl_gate_schedule` C function.
+3. **Same gate.** Phase, amplitude and frequency from every method go through the same `pl_gate_step` C function.
 4. **Equal tuning budget** for every method's own hyper-parameters, on dev subjects only.
 
 ### 7.3 Gate and operating points
@@ -433,7 +445,7 @@ All ground truths are offline, full-record and non-causal. None uses exactly the
 **Fixed in the primary cell:**
 - σ_act = 0
 - seed 20261129
-- all samples included
+- all samples inside the scoring window of §9.7 included
 
 ### 9.2 Co-primary hypotheses `[G2-VC-1, G2-R2-4]`
 
@@ -516,6 +528,28 @@ Each toggles one component:
 - Holm correction within each family.
 - All subjects reported, with per-subject CSVs in `benchmarks/results/`.
 - No p-values without effect sizes.
+
+### 9.7 Operational definitions fixed before filing (v0.4)
+
+v0.3 left these points open. The Gate 3 build had to choose them, and each is fixed here before filing. They were chosen on dev data only.
+
+1. **Scoring window.** Every method is scored from 6.0 s after record start (the kernel warm-up, applied to all methods) to 1.0 s before record end (ground-truth edge margin).
+2. **Crossing rule (S11).** With δ = (φ* − φ_act) mod 2π, a method fires at a sample iff 0 < δ ≤ dφ, where dφ is the shared-tracker phase increment per input sample. The fire offset is round(δ/dφ) input samples.
+3. **Gate evaluation order.** Out-of-band dφ (FREQ) → refractory (0.8 × period) → gate closed (shared mask, or own-gate q̂ > θ_tol) → no crossing. The first failing condition is the abstain reason.
+4. **Scored instant.** The ground-truth phase is read at decision sample + fire offset + round(D_tot·fs), with D_tot = D_act + D_cmp (1 sample), i.e. 12 ms at 500 Hz in the primary cell.
+5. **PHASELOCK abstains.** Samples where the kernel reports WARMUP or FCAST_UNSTABLE are treated as gate-closed.
+6. **Calibration.** IAF, the shared-gate threshold, the kernel's AGC seed and ridge δ, and the own-gate bin edges and θ_tol come from S1 only.
+7. **Baseline port details.**
+   - phastimate-AR is scaled from 1 kHz to 500 Hz with durations fixed: FIR order 64, edge 32, Hilbert window 64.
+   - Fourier/CL-phase: FIR order min(3·⌊fs/8⌋, ⌊(W−1)/3⌋ − 1), so the window exceeds three times the order.
+   - ETP is evaluated as a per-sample phase stream, like every other method.
+   - Burg-AR: 1st-order Butterworth band-pass (one biquad); forecast pad = ahead + 0.15 s; the z = 1 zero-phase step is a backward pass of the same biquad over the forward-filtered, padded window.
+8. **Own gate (H1b, H5).**
+   - Label candidates come from the no-gate stream, so a blocked bin still receives labels.
+   - Labels come from a 3-cycle Morlet at the IAF using data up to t + D_lab only (≈ 0.19 s).
+   - ACI γ = 0.01, α = 0.1, initial q̂ = 90°, and the q̂ state is carried over from S1 into S3.
+9. **MDE.** Normal approximation to the Wilcoxon test with asymptotic relative efficiency 3/π: MDE = (z₀.₉₇₅ + z₀.₈)·SD_diff / √(n·3/π). This is an approximation, labelled as such.
+10. **Precondition for the test run.** The single held-out test run starts only after T9 (§3.4, as amended) passes on the frozen PHASELOCK configuration and the frozen-config hash is committed.
 
 ---
 
@@ -602,3 +636,21 @@ Gates 3 and 4 each still need jury review and founder sign-off.
 | R2 | Phase error from the forecast horizon plus band dispersion may exceed every method's accuracy at Fpz. That is still a result. | cso-neuro |
 | R3 | Actuation jitter dominates (T-lat-3). It is swept, never assumed. | cto-systems |
 | R4 | Eleven days covers Gates 3 and 4 with only about 1 day of slack. | orchestrator |
+
+---
+
+## 14. v0.4 amendment log (pre-filing, founder-approved 2026-11-29)
+
+All changes were made with dev data only. The access log `data/access_log.jsonl` held dev-subject rows only (817 rows at the time of writing), and no test-subject or LEMON file had been opened.
+
+| # | Change | Section | Evidence |
+|---|---|---|---|
+| A1 | Tuning grids moved past the edges hit on the v0.3 dev tuning, grid sizes unchanged; L ≤ 16 and filt_order ≥ 1 stated as structural limits | §7.1 | `benchmarks/results/20261129T060218Z_544505c_tune_dev/tuning_table.md` (pre-fix kernel; descriptive) |
+| A2 | Selection rule: median over dev subjects of per-subject mean circular absolute error; ties to first grid point; empty subject = 90° | §7.1 | `benchmarks/run_tune.py` |
+| A3 | T9 limits: p99 1° → 1.5°, forecast SNR ≥ 40 dB → amplitude SNR ≥ 30 dB; oracle defined as selecting the kernel's LUT row; pass = median over dev subjects | §3.4 | `benchmarks/results/20261129T100508Z_t9_fidelity_dev/`, kernel diagnosis (integer mirror bit-exact; float-vs-float floor) |
+| A4 | Format erratum: biquad state and forecast/quadrature carry 8 extra fractional bits (int32 storage); Q24 LUT index | §3.3 | commit a9cce31; T13 bounds still pass (biquad accumulator 54 bits < 56) |
+| A5 | Operational definitions 1–10 | §9.7 | `src/py/phaselock/pipeline.py`, `src/kernel/pl_gate.c`, `src/py/phaselock/baselines/`, `src/py/phaselock/conformal.py`, `src/py/phaselock/stats.py` |
+| A6 | Kernel implementation details not in v0.3 (engineering, §10–§12 class): the AGC's x² term is capped at 16·p; the ridge δ is also applied as R + δI inside the DCD solve; phase_act is extrapolated per input sample between AR steps | §3 | `src/kernel/pl_agc.c`, `src/kernel/pl_ar.c`, `src/kernel/pl_kernel.c` |
+| A7 | §7.2 names the gate function `pl_gate_step` (v0.3 said `pl_gate_schedule`) | §7.2 | `src/kernel/phaselock.h` |
+
+**Dev result that motivated A1, stated so the registration is honest.** On the v0.3 grids (pre-fix kernel), c-ecHT beat PHASELOCK on 17 of 20 dev subjects: mean paired difference −2.3°, 97.5% bounds −3.3° to −1.3°. H1a is nevertheless kept unchanged as a superiority hypothesis (founder decision 2026-11-29).
