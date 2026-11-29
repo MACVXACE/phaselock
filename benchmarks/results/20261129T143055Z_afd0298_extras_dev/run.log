@@ -1,0 +1,32 @@
+run_id=20261129T143055Z_afd0298_extras_dev tuning=20261129T111803Z_b4c0e2e_tune_dev tuned={'PHASELOCK': {'L': 16, 'P': 9, 'D': 2, 'half_bw': 2.0}, 'c-ecHT': {'half_bw': 5.0, 'filt_order': 2, 'window_s': 0.125}} max_s=None
+[78s] sub-03 done
+[78s] sub-16 done
+[78s] sub-01 done
+[79s] sub-18 done
+[79s] sub-27 done
+[79s] sub-23 done
+[79s] sub-12 done
+[80s] sub-17 done
+[150s] sub-30 done
+[150s] sub-31 done
+[151s] sub-43 done
+[151s] sub-28 done
+[152s] sub-40 done
+[152s] sub-47 done
+[152s] sub-38 done
+[152s] sub-42 done
+[192s] sub-48 done
+[192s] sub-49 done
+[193s] sub-58 done
+[193s] sub-60 done
+primary PHASELOCK|shared: n=20 mean_abs=33.3 wrong_half=0.084 yield=0.27
+primary PHASELOCK|own: n=20 mean_abs=34.5 wrong_half=0.091 yield=0.29
+primary PHASELOCK|open: n=20 mean_abs=39.9 wrong_half=0.121 yield=0.59
+primary PHASELOCK|random: n=20 mean_abs=41.2 wrong_half=0.131 yield=0.27
+primary PHASELOCK|oracle: n=20 mean_abs=27.0 wrong_half=0.036 yield=0.32
+forehead PHASELOCK|shared: n=20 mean_abs=36.5 wrong_half=0.099 yield=0.31
+forehead PHASELOCK|own: n=20 mean_abs=41.2 wrong_half=0.132 yield=0.32
+forehead PHASELOCK|open: n=20 mean_abs=42.5 wrong_half=0.134 yield=0.63
+forehead PHASELOCK|random: n=20 mean_abs=43.7 wrong_half=0.143 yield=0.31
+forehead PHASELOCK|oracle: n=20 mean_abs=30.3 wrong_half=0.054 yield=0.34
+total wall 193s

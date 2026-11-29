@@ -1,0 +1,18 @@
+run_id=20261129T111717Z_a9cce31_tune_dev_smoke git=a9cce31328cac9eee8d9f27527ca6ae0708cf46a max_s=60.0 smoke=True procs=8 D_act=0.01 resumed_tasks=0
+[      2s] sub-01 PHASELOCK-kernel-default 1 pts in 0s
+[      2s] sub-01 PHASELOCK 2 pts in 0s
+[      7s] sub-01 ETP 1 pts in 6s
+[      8s] sub-01 c-ecHT 2 pts in 6s
+[     11s] sub-01 Fourier 2 pts in 9s
+[     11s] sub-01 ecHT 2 pts in 9s
+[     27s] sub-01 phastimate-AR 2 pts in 25s
+[     36s] sub-01 Burg-AR 2 pts in 34s
+Burg-AR: best={'order': 30, 'context_s': 1.0, 'half_bw': 3.0} median=42.31 mean=42.31+-nan edge=['order', 'context_s', 'half_bw'] nan_subjects=0
+ecHT: best={'half_bw': 3.0, 'filt_order': 1, 'window_s': 0.125} median=35.33 mean=35.33+-nan edge=['half_bw', 'filt_order', 'window_s'] nan_subjects=0
+c-ecHT: best={'half_bw': 3.0, 'filt_order': 1, 'window_s': 0.125} median=45.22 mean=45.22+-nan edge=['half_bw', 'filt_order', 'window_s'] nan_subjects=0
+phastimate-AR: best={'window': 500, 'ar_order': 50} median=39.03 mean=39.03+-nan edge=['window', 'ar_order'] nan_subjects=0
+Fourier: best={'window_s': 0.25} median=49.38 mean=49.38+-nan edge=['window_s'] nan_subjects=0
+ETP: best={'window_s': 0.5} median=57.51 mean=57.51+-nan edge=[] nan_subjects=0
+PHASELOCK: best={'L': 12, 'P': 7, 'D': 1, 'half_bw': 1.0} median=59.06 mean=59.06+-nan edge=['L', 'P', 'D', 'half_bw'] nan_subjects=0
+PHASELOCK-kernel-default: best={'L': 8, 'P': 7, 'D': 2, 'half_bw': 5.0} median=48.16 mean=48.16+-nan edge=[] nan_subjects=0
+total wall 36s

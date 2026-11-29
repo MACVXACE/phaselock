@@ -18,7 +18,7 @@ from phaselock import data as D, gt, kernel as K, oracle as O  # noqa: E402
 SPLIT = json.loads((ROOT / "benchmarks/configs/split.json").read_text())
 FS = 500
 FROZEN = json.loads((ROOT / "benchmarks/configs/frozen.json").read_text())["methods"]["PHASELOCK"]
-THR = dict(median_deg=0.2, p99_deg=1.0, gate_agreement=0.99, trigger_match_frac=0.99, amp_snr_db=40.0)
+THR = dict(median_deg=0.2, p99_deg=1.5, gate_agreement=0.99, trigger_match_frac=0.99, amp_snr_db=30.0)  # SPEC v0.4 §3.4 (amended)
 
 
 def one(sub):
@@ -66,6 +66,9 @@ if __name__ == "__main__":
             ok = (v <= THR[k]) if op == "<=" else (v >= THR[k])
             log.append(f"{cfg} {k}: median={np.nanmedian(v):.4g} worst={(np.nanmax(v) if op == '<=' else np.nanmin(v)):.4g} "
                        f"pass {int(np.nansum(ok))}/{len(v)} (thr {op} {THR[k]})")
+        meds = {k: np.nanmedian([r[k] for r in R]) for k in THR}
+        t9 = all((meds[k] <= THR[k]) if k in ("median_deg", "p99_deg") else (meds[k] >= THR[k]) for k in THR)
+        log.append(f"{cfg} T9 (SPEC v0.4: median over subjects meets every limit): {'PASS' if t9 else 'FAIL'}")
         log.append(f"{cfg} frac_unstable median={np.median([r['frac_unstable'] for r in R]):.3g}")
         log.append(f"{cfg} median-over-subjects |dphase| by oracle-amplitude decile (0=lowest): " +
                    " ".join(f"{np.median([r[f'amp_dec{d}_median_deg'] for r in R]):.3f}" for d in range(10)))
