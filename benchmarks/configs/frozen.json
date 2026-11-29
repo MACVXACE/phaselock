@@ -1,5 +1,5 @@
 {
- "status": "CANDIDATE from dev tuning run 20261129T060218Z_544505c_tune_dev (median-over-dev-subjects of per-subject mean circular abs error, primary cell). NOT frozen: no frozen.sha256 exists; test mode stays locked until the founder freezes it.",
+ "status": "CANDIDATE from dev tuning run 20261129T111803Z_b4c0e2e_tune_dev (median-over-dev-subjects of per-subject mean circular abs error, primary cell). NOT frozen: no frozen.sha256 exists; test mode stays locked until the founder freezes it.",
  "split": "benchmarks/configs/split.json",
  "fs": 500,
  "cal_session": "session1",
@@ -28,9 +28,9 @@
    "half_bw": 2.0
   },
   "c-ecHT": {
-   "half_bw": 3.0,
-   "filt_order": 1,
-   "window_s": 0.5
+   "half_bw": 5.0,
+   "filt_order": 2,
+   "window_s": 0.125
   },
   "ecHT": {
    "half_bw": 3.0,
@@ -38,19 +38,19 @@
    "window_s": 0.5
   },
   "phastimate-AR": {
-   "window": 500,
-   "ar_order": 30
+   "window": 1000,
+   "ar_order": 50
   },
   "Fourier": {
-   "window_s": 0.5
+   "window_s": 0.25
   },
   "ETP": {
    "window_s": 0.5
   },
   "Burg-AR": {
-   "order": 30,
+   "order": 50,
    "context_s": 1.0,
-   "half_bw": 2.0
+   "half_bw": 3.0
   }
  },
  "start_s": 6.0,
@@ -64,7 +64,7 @@
   "theta_tol": "per subject, matched to shared-gate S1 trigger count"
  },
  "tuning": {
-  "run": "20261129T060218Z_544505c_tune_dev",
+  "run": "20261129T111803Z_b4c0e2e_tune_dev",
   "selection": "min over grid of median across dev subjects of per-subject mean circular abs error",
   "edge_of_grid": {
    "PHASELOCK": [
