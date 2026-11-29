@@ -1,0 +1,30 @@
+{
+ "run_id": "20261129T094749Z_544505c_520528d0_dev",
+ "git_sha": "544505c16f0089e3f4ac0e3ff8220ba7446a0ced",
+ "dirty_src": true,
+ "config_sha256": "520528d0a279f13599fe8a576303bc05e741f25c15a33e88582a11f0d8625fad",
+ "mode": "dev",
+ "dataset_checksums_raw_sha256": {
+  "sub-01/session1": {
+   "eeg": "022b9f34914e4314f4d9e45d17bc367031c9d9d879ea983a8d6eb43f7affbc47",
+   "vhdr": "b3f437f5e1cc95b3dbedb989d9c637c832ae4406b55782f8c8aeeb2fefc96061",
+   "vmrk": "c75c687404dd131319d45f76fe131af5bdbbe6d880ca2cf426a5fc1e99b5d1e4"
+  },
+  "sub-01/session3": {
+   "eeg": "8b62417ab02b8f05f3588808b59e30ba9ceb60bd3e05359dedac1d497e268e7f",
+   "vhdr": "8c4f242e62f2cdadb264bd3601b1da3f0e0db4c54685376864482b8ea241effd",
+   "vmrk": "49f88afed1b401ea96acd5506f8172cdb710bd3f7b6afcda290d369fdacb3567"
+  }
+ },
+ "python": "3.13.17",
+ "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+ "packages": {
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "mne": "1.13.2",
+  "meegkit": "0.2.0"
+ },
+ "cecht_commit": "75cc65b29fe8afa43310baad7179fcc0867507cf",
+ "n_subjects": 1,
+ "note": "PHASELOCK kernel not included (kernel/binding owned by another engineer)"
+}

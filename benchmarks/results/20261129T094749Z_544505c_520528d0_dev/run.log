@@ -1,0 +1,10 @@
+run_id=20261129T094749Z_544505c_520528d0_dev mode=dev config_sha256=520528d0a279f13599fe8a576303bc05e741f25c15a33e88582a11f0d8625fad git=544505c16f0089e3f4ac0e3ff8220ba7446a0ced dirty_src=True
+subjects: 20/20 available
+  sub-01 PHASELOCK: fired=269 mean_abs=43.5deg wrong_half=0.15
+  sub-01 c-ecHT: fired=348 mean_abs=45.3deg wrong_half=0.16
+  sub-01 ecHT: fired=351 mean_abs=45.6deg wrong_half=0.15
+  sub-01 phastimate-AR: fired=271 mean_abs=39.4deg wrong_half=0.12
+  sub-01 Fourier: fired=234 mean_abs=53.3deg wrong_half=0.18
+  sub-01 ETP: fired=418 mean_abs=57.5deg wrong_half=0.21
+  sub-01 Burg-AR: fired=377 mean_abs=44.6deg wrong_half=0.15
+wrote /Users/macvxace/tks-iterate-bci/benchmarks/results/20261129T094749Z_544505c_520528d0_dev
