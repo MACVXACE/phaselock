@@ -1,0 +1,40 @@
+{
+ "run_id": "20261129T052817Z_b1c4999_9560a621_dev",
+ "git_sha": "b1c499900328f59600f75beaf462851285b53546",
+ "dirty_src": true,
+ "config_sha256": "9560a621479bef5fb270e75050d9a8bd1323dc432c3a7c8979d7112208414670",
+ "mode": "dev",
+ "dataset_checksums_raw_sha256": {
+  "sub-01/session1": {
+   "eeg": "022b9f34914e4314f4d9e45d17bc367031c9d9d879ea983a8d6eb43f7affbc47",
+   "vhdr": "b3f437f5e1cc95b3dbedb989d9c637c832ae4406b55782f8c8aeeb2fefc96061",
+   "vmrk": "c75c687404dd131319d45f76fe131af5bdbbe6d880ca2cf426a5fc1e99b5d1e4"
+  },
+  "sub-01/session3": {
+   "eeg": "8b62417ab02b8f05f3588808b59e30ba9ceb60bd3e05359dedac1d497e268e7f",
+   "vhdr": "8c4f242e62f2cdadb264bd3601b1da3f0e0db4c54685376864482b8ea241effd",
+   "vmrk": "49f88afed1b401ea96acd5506f8172cdb710bd3f7b6afcda290d369fdacb3567"
+  },
+  "sub-03/session1": {
+   "eeg": "cb135f4e93d2a5a76ff04c791934f9a73fe050297e8bcc49cb0f7e04f27b0eb3",
+   "vhdr": "32e38ca5bde5307c6b330154b3bcb9221606db55bfa65b6cde4e3c3a1d38b841",
+   "vmrk": "c6acfec119732da4329364d1de616a885898bf0230dc523565aadec74d959c96"
+  },
+  "sub-03/session3": {
+   "eeg": "425ab9c8b207e194cc6f57e0291e1cba05c4143b56e6d6fc99d3df985991759d",
+   "vhdr": "f5215281d92a0a95d9db9380bd4731896dbd80ed0bd60b97ba0e5f13f201f120",
+   "vmrk": "d10f062e09acf158c1d04cd87b04053faf2f37a9d58d2bf51f95bbe9c47147d9"
+  }
+ },
+ "python": "3.13.17",
+ "platform": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+ "packages": {
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "mne": "1.13.2",
+  "meegkit": "0.2.0"
+ },
+ "cecht_commit": "75cc65b29fe8afa43310baad7179fcc0867507cf",
+ "n_subjects": 2,
+ "note": "PHASELOCK kernel not included (kernel/binding owned by another engineer)"
+}

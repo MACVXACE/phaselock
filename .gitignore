@@ -6,3 +6,4 @@ build/
 *.dylib
 *.o
 .pytest_cache/
+vendor/

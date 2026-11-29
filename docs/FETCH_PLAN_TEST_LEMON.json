@@ -1,0 +1,71 @@
+{
+ "status": "NOT EXECUTED. Requires --unlock-test, OSF registration id, committed frozen-config hash (SPEC \u00a76.4).",
+ "ds004148_test": {
+  "subjects": [
+   "sub-02",
+   "sub-04",
+   "sub-05",
+   "sub-06",
+   "sub-07",
+   "sub-08",
+   "sub-09",
+   "sub-10",
+   "sub-11",
+   "sub-13",
+   "sub-14",
+   "sub-15",
+   "sub-19",
+   "sub-20",
+   "sub-21",
+   "sub-22",
+   "sub-24",
+   "sub-25",
+   "sub-26",
+   "sub-29",
+   "sub-32",
+   "sub-33",
+   "sub-34",
+   "sub-35",
+   "sub-36",
+   "sub-37",
+   "sub-39",
+   "sub-41",
+   "sub-44",
+   "sub-45",
+   "sub-46",
+   "sub-50",
+   "sub-51",
+   "sub-52",
+   "sub-53",
+   "sub-54",
+   "sub-55",
+   "sub-56",
+   "sub-57",
+   "sub-59"
+  ],
+  "n": 40,
+  "order": "S1 (calibration, read by automated calibration step only) then S3 (scoring). S2 NOT fetched before the freeze.",
+  "files_per_subject": [
+   {
+    "eeg": "ds004148/sub-02/ses-session1/eeg/sub-02_ses-session1_task-eyesclosed_eeg.eeg",
+    "vhdr": "ds004148/sub-02/ses-session1/eeg/sub-02_ses-session1_task-eyesclosed_eeg.vhdr",
+    "vmrk": "ds004148/sub-02/ses-session1/eeg/sub-02_ses-session1_task-eyesclosed_eeg.vmrk"
+   },
+   {
+    "eeg": "ds004148/sub-02/ses-session3/eeg/sub-02_ses-session3_task-eyesclosed_eeg.eeg",
+    "vhdr": "ds004148/sub-02/ses-session3/eeg/sub-02_ses-session3_task-eyesclosed_eeg.vhdr",
+    "vmrk": "ds004148/sub-02/ses-session3/eeg/sub-02_ses-session3_task-eyesclosed_eeg.vmrk"
+   }
+  ],
+  "procedure": "reduce_file() one at a time: download -> sha256 -> reduce 10 channels -> delete raw. ~36.6 MB raw per file.",
+  "est_raw_gb": 2.93
+ },
+ "lemon": {
+  "status": "[UNVERIFIED \u2014 NEEDS DATA] exact URL/layout not checked; no LEMON file or listing was touched.",
+  "candidate_root": "https://ftp.gwdg.de/pub/misc/MPI-Leipzig_Mind-Brain-Body-LEMON/ (raw EEG, 2500 Hz)",
+  "subset": "60 subjects, seed 20261129, drawn from the subject list after listing; ~15 GB raw, one file at a time",
+  "S0": "causal anti-alias FIR 2500->500 Hz designed and frozen BEFORE opening any LEMON file",
+  "blocks": "EC blocks 1-2 calibration, 3-8 scoring; trim 2 s after each marker",
+  "licence": "PDDL + terms-of-use agreement (verify before download)"
+ }
+}
