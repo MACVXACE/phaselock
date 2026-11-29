@@ -21,14 +21,14 @@ from phaselock import compensate as C, pipeline as P, stats as S  # noqa: E402
 SPLIT = json.loads((ROOT / "benchmarks/configs/split.json").read_text())
 D_ACT = 0.010
 D_TOT = C.d_tot_s(P.FS, D_ACT, 1)
-GRIDS = {
-    "PHASELOCK": dict(L=[8, 16], P=[9, 11, 13], D=[2, 4], half_bw=[2.0, 3.0]),
-    "c-ecHT": dict(half_bw=[1.0, 2.0, 3.0], filt_order=[1, 2], window_s=[0.5, 1.0, 2.0, 4.0]),
-    "ecHT": dict(half_bw=[1.0, 2.0, 3.0], filt_order=[1, 2], window_s=[0.5, 1.0, 2.0, 4.0]),
-    "phastimate-AR": dict(window=[250, 500], ar_order=[15, 30]),
-    "Fourier": dict(window_s=[0.5, 1.0, 2.0]),
+GRIDS = {  # SPEC v0.4 §7.1 extended grids (founder decision 2026-11-29; v0.3 grids in git a9cce31)
+    "PHASELOCK": dict(L=[12, 16], P=[7, 9], D=[1, 2], half_bw=[1.0, 1.5, 2.0]),
+    "c-ecHT": dict(half_bw=[3.0, 4.0, 5.0], filt_order=[1, 2], window_s=[0.125, 0.25, 0.375, 0.5]),
+    "ecHT": dict(half_bw=[3.0, 4.0, 5.0], filt_order=[1, 2], window_s=[0.125, 0.25, 0.375, 0.5]),
+    "phastimate-AR": dict(window=[500, 1000], ar_order=[30, 50]),
+    "Fourier": dict(window_s=[0.25, 0.375, 0.5]),
     "ETP": dict(window_s=[0.5]),
-    "Burg-AR": dict(order=[10, 20, 30], context_s=[0.5, 1.0], half_bw=[1.0, 2.0]),
+    "Burg-AR": dict(order=[30, 40, 50], context_s=[1.0, 1.5], half_bw=[2.0, 3.0]),
 }
 # descriptive only, OUTSIDE the grid: kernel's synthetic-tuned default (P=7, band +-5 Hz, L=8, D=2)
 EXTRA = {"PHASELOCK-kernel-default": ("PHASELOCK", dict(L=8, P=7, D=2, half_bw=5.0))}
