@@ -55,3 +55,5 @@ def test_flags():
     assert f(0.001, 6, 12) == "WIN" and f(0.01, 2, 9) == "SMALL_WIN"
     assert f(0.4, -3, 3) == "TIE" and f(0.9, -20, -8) == "LOSS"
     assert f(0.2, -2, 12) == "INCONCLUSIVE"
+    # SPEC v0.4 §9.2: LOSS takes precedence over TIE when both hold (founder decision 2026-11-29)
+    assert f(0.99, -4.75, -2.46) == "LOSS" and f(0.5, -4, 0.0) == "TIE"

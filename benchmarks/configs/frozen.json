@@ -1,5 +1,5 @@
 {
- "status": "CANDIDATE from dev tuning run 20261129T111803Z_b4c0e2e_tune_dev (median-over-dev-subjects of per-subject mean circular abs error, primary cell). NOT frozen: no frozen.sha256 exists; test mode stays locked until the founder freezes it.",
+ "status": "FROZEN 2026-11-29, founder-approved. Chosen from dev tuning run 20261129T111803Z_b4c0e2e_tune_dev (SPEC v0.4 \u00a77.1 selection rule). The frozen protocol is this file plus the repository code at the freeze commit cited in docs/OSF_PREREGISTRATION.md.",
  "split": "benchmarks/configs/split.json",
  "fs": 500,
  "cal_session": "session1",
