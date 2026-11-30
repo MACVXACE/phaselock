@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHASELOCK benchmark workbench</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#leaderboard">Skip to leaderboard</a>
+
+<header id="header" aria-label="Provenance">
+  <div class="hrow">
+    <h1>PHASELOCK BENCHMARK</h1>
+    <span class="badge" id="badge-replay">REPLAYED &middot; OPEN-LOOP EEG</span>
+    <span class="badge outline" id="badge-speed" hidden></span>
+    <span class="mono hmeta" id="hdr-replay"></span>
+  </div>
+  <div class="hrow sub mono" id="hdr-prov"></div>
+</header>
+
+<main id="main">
+  <section class="col-left" aria-label="Live replay">
+    <section class="panel" id="p-scope" tabindex="0" aria-labelledby="t-scope" data-key="1">
+      <div class="ptitle"><h2 id="t-scope">Scope</h2>
+        <span class="dclass live">LIVE REPLAY &middot; <span id="scope-sub"></span></span>
+        <span class="mono sat" id="sat-wrap">kernel SAT <span class="num" id="sat-n" data-metric="kernel_sat_count" data-source="data/replay.json#live">0</span> <span id="sat-state">OK</span></span>
+        <span class="mono right">t <span class="num" id="t-now" data-metric="replay_time_s" data-source="data/replay.json#live">0.000</span> s</span>
+        <button type="button" class="ctl" id="btn-restart" title="R">RESTART</button>
+      </div>
+      <div class="canvas-wrap" id="scope-wrap"><canvas id="scope" role="img" aria-label="Scope: 10 second sweep of the replayed EEG, band-pass reconstruction and dotted extrapolation"></canvas></div>
+      <p class="note" id="scope-note"></p>
+    </section>
+    <section class="panel" id="p-raster" tabindex="0" aria-labelledby="t-raster">
+      <div class="ptitle"><h2 id="t-raster">Trigger raster</h2>
+        <span class="mono right" id="raster-status" aria-live="off">hover or focus a lane for the reason bitmask</span>
+        <button type="button" class="ctl" id="btn-base" title="B">BASELINE <b id="base-name">c-ecHT</b></button></div>
+      <div class="canvas-wrap" id="raster-wrap"><canvas id="raster" tabindex="0" role="img" aria-label="Trigger raster: fire and abstain marks for PHASELOCK and the selected baseline"></canvas></div>
+      <p class="note raster-note">Filled tick = FIRE. Hollow bar = abstain, shared gate closed. Baseline lane: precomputed in Python for this subject, not live.</p>
+    </section>
+    <section class="scrub" aria-label="Scrub">
+      <label class="visually-hidden" for="scrub">Replay position, samples</label>
+      <input type="range" id="scrub" min="0" value="0" step="1">
+    </section>
+  </section>
+
+  <section class="col-right" aria-label="Benchmark">
+    <section class="panel raised" id="leaderboard" tabindex="0" aria-labelledby="t-lb" data-key="2">
+      <div class="ptitle"><h2 id="t-lb">Leaderboard</h2>
+        <span class="dclass bench" id="lb-class"></span></div>
+      <div class="headline">
+        <span class="hl-num num" id="hl-rank" data-metric="headline_rank" data-source="data/benchmark.json#leaderboard">&mdash;</span>
+        <span class="hl-text"><span class="mono">of <span class="num" id="hl-of" data-metric="n_methods" data-source="data/benchmark.json#leaderboard">&mdash;</span></span><br>
+          <span id="hl-label">PHASELOCK rank</span></span>
+        <div class="selectors" role="group" aria-label="Latency and jitter for the benchmark table">
+          <div class="seg" id="dact-seg" role="group" aria-label="Actuation latency D_act, ms"></div>
+        </div>
+      </div>
+      <table id="lb-table" aria-describedby="lb-notes">
+        <caption class="visually-hidden">Seven methods ranked by held-out mean circular error at the trough</caption>
+        <thead><tr><th scope="col">#</th><th scope="col">Method</th><th scope="col">Err &deg;</th><th scope="col">Yield</th><th scope="col">Wrong-half %</th></tr></thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+      <p class="h1" id="h1a"></p>
+      <p class="h1" id="h1b"></p>
+    </section>
+    <section class="panel raised notes" id="lb-notes-panel" aria-label="Leaderboard footnotes and provenance">
+      <ul class="foot" id="lb-notes"></ul>
+      <p class="foot mono" id="lb-foot"></p>
+    </section>
+
+    <div class="pair-row">
+      <section class="panel" id="p-rose" tabindex="0" aria-labelledby="t-rose" data-key="3">
+        <div class="ptitle"><h2 id="t-rose">Phase rose</h2></div>
+        <div class="rose-wrap">
+          <svg id="rose" viewBox="-110 -110 220 220" role="img" aria-label="Phase rose of trigger phase error"></svg>
+          <dl class="rose-stats mono" id="rose-stats"></dl>
+        </div>
+        <p class="note">LIVE REPLAY &middot; this subject only. 0&deg; = trough.</p>
+      </section>
+      <section class="panel" id="p-gate" tabindex="0" aria-labelledby="t-gate" data-key="4">
+        <div class="ptitle"><h2 id="t-gate">Gating effect</h2><span class="dclass bench" id="gate-class"></span></div>
+        <div id="gate-svg"></div>
+        <p class="note">Held-out, D_act 10 ms. The shared amplitude gate is worth more than the choice among the top estimators.</p>
+      </section>
+    </div>
+  </section>
+</main>
+
+<footer id="bar" aria-label="Latency budget and transport">
+  <div class="budget">
+    <span class="label">LATENCY BUDGET &middot; D_tot</span>
+    <ol class="segs mono" id="segs">
+      <li title="not measured; set to 0 in scoring">ADC <span class="num" data-metric="seg_adc_ms" data-source="data/replay.json#configs">&mdash;</span></li>
+      <li title="phase delay is compensated inside the estimator, not scored as latency">AA <span class="num" data-metric="seg_aa_ms" data-source="data/replay.json#configs">&mdash;</span></li>
+      <li title="as AA">DC <span class="num" data-metric="seg_dc_ms" data-source="data/replay.json#configs">&mdash;</span></li>
+      <li title="as AA">BP <span class="num" data-metric="seg_bp_ms" data-source="data/replay.json#configs">&mdash;</span></li>
+      <li title="not modelled">HOLD <span class="num" data-metric="seg_hold_ms" data-source="data/replay.json#configs">&mdash;</span></li>
+      <li title="scoring convention: one input sample">CMP(HOST) <span class="num" id="seg-cmp" data-metric="seg_cmp_ms" data-source="data/replay.json#configs">&mdash;</span> ms</li>
+      <li class="user">ACT <input type="range" id="act" min="0" max="2" step="1" value="1" aria-label="Actuation latency D_act" aria-valuetext="10 ms"> <span class="num" id="seg-act" data-metric="seg_act_ms" data-source="data/replay.json#configs">&mdash;</span> ms</li>
+      <li class="total">= <span class="num" id="seg-total" data-metric="d_tot_ms" data-source="data/replay.json#configs">&mdash;</span> ms</li>
+    </ol>
+  </div>
+  <div class="controls" id="controls">
+    <div class="ctl stepper" role="group" aria-label="Jitter sigma ACT, benchmark table only">
+      <span class="label">&sigma; ACT</span>
+      <button type="button" id="sig-dn" aria-label="Decrease jitter">&minus;</button>
+      <output class="mono num" id="sig-val" data-metric="sigma_act_ms" data-source="data/benchmark.json#sigmas_ms">0</output>
+      <button type="button" id="sig-up" aria-label="Increase jitter">+</button>
+    </div>
+    <button type="button" class="ctl" id="btn-gate" aria-pressed="false" title="G">GATE <b id="gate-state">SHARED</b></button>
+    <button type="button" class="ctl" id="btn-play" title="Space">PLAY</button>
+    <button type="button" class="ctl" id="btn-speed" title="speed" aria-label="Replay speed">1&times;</button>
+    <button type="button" class="ctl" id="btn-data" aria-expanded="false" title="D">DATA</button>
+    <button type="button" class="ctl" id="btn-help" aria-haspopup="dialog" title="?" aria-label="Help">?</button>
+  </div>
+</footer>
+
+<div id="live" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+<section id="data-view" class="overlay" role="region" aria-label="Data table and per-subject strip" hidden tabindex="-1">
+  <div class="ptitle"><h2>Data table &middot; per subject</h2><button type="button" class="ctl" id="data-close">CLOSE</button></div>
+  <div id="strip"></div>
+  <div class="tablewrap" tabindex="0" role="group" aria-label="Per-subject table" id="subj-table"></div>
+  <div class="tablewrap" tabindex="0" role="group" aria-label="Gating table" id="gate-table"></div>
+</section>
+
+<dialog id="help" aria-labelledby="help-title">
+  <h2 id="help-title">Keyboard</h2>
+  <table class="keys">
+    <tbody>
+      <tr><th scope="row"><kbd>Space</kbd></th><td>Play / pause</td></tr>
+      <tr><th scope="row"><kbd>&larr;</kbd> <kbd>&rarr;</kbd></th><td>&plusmn;1 s (paused)</td></tr>
+      <tr><th scope="row"><kbd>,</kbd> <kbd>.</kbd></th><td>&plusmn;1 sample</td></tr>
+      <tr><th scope="row"><kbd>[</kbd> <kbd>]</kbd></th><td>Latency step on the precomputed grid (0, 10, 20 ms)</td></tr>
+      <tr><th scope="row"><kbd>G</kbd></th><td>Gate SHARED / OFF, every lane</td></tr>
+      <tr><th scope="row"><kbd>Shift</kbd>+<kbd>G</kbd></th><td>Own gate: not replayed here; the H1b result is in the table</td></tr>
+      <tr><th scope="row"><kbd>B</kbd></th><td>Cycle the baseline lane</td></tr>
+      <tr><th scope="row"><kbd>D</kbd></th><td>Data table and strip</td></tr>
+      <tr><th scope="row"><kbd>1</kbd>&ndash;<kbd>4</kbd></th><td>Focus scope, leaderboard, rose, gating</td></tr>
+      <tr><th scope="row"><kbd>R</kbd></th><td>Restart</td></tr>
+      <tr><th scope="row"><kbd>?</kbd></th><td>This help</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Replay is open-loop recorded EEG: no stimulus, no brain in the loop. Baselines are precomputed in Python for this subject; only PHASELOCK runs live (compiled C, WebAssembly). Timing is HOST.</p>
+  <form method="dialog"><button class="ctl" id="help-close">CLOSE</button></form>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

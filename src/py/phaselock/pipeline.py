@@ -17,9 +17,9 @@ PHI = np.pi
 
 
 def load_ctx(sub, split, channel="primary", max_s=None, cal_session="session1", score_session="session3",
-             test_unlocked=False):
-    xc, mc = D.load_reduced(sub, cal_session, split, test_unlocked=test_unlocked)
-    xs, ms = D.load_reduced(sub, score_session, split, test_unlocked=test_unlocked)
+             test_unlocked=False, action="load_reduced"):
+    xc, mc = D.load_reduced(sub, cal_session, split, test_unlocked=test_unlocked, action=action)
+    xs, ms = D.load_reduced(sub, score_session, split, test_unlocked=test_unlocked, action=action)
     cal = D.montage(xc, mc["channels"], channel)
     sc = D.montage(xs, ms["channels"], channel)
     iaf = gt.iaf_estimate(cal, FS)                                    # calibration data only

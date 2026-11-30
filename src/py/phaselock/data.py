@@ -188,11 +188,12 @@ def reduce_file(subject, session, split, workdir, data_dir=None, log_path=None, 
     return meta
 
 
-def load_reduced(subject, session, split, data_dir=None, log_path=None, test_unlocked=False):
-    """Logged loader for reduced EEG: returns (float32 [n_keep, T] µV, meta dict)."""
+def load_reduced(subject, session, split, data_dir=None, log_path=None, test_unlocked=False, action="load_reduced"):
+    """Logged loader for reduced EEG: returns (float32 [n_keep, T] µV, meta dict). `action` is the label written to the
+    access log (default unchanged; the demo export uses "demo_export")."""
     role = _guard(subject, split, test_unlocked)
     npy, js = reduced_paths(subject, session, data_dir)
-    log_access(npy, subject, session, role, "load_reduced", log_path)
+    log_access(npy, subject, session, role, action, log_path)
     return np.load(npy), json.loads(js.read_text())
 
 

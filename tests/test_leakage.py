@@ -47,13 +47,31 @@ def test_access_log_roles_and_subjects():
 
 
 def test_test_rows_only_from_the_single_confirmatory_run():
+    """Every role=test row is either from the confirmatory run (bf4a88f, after the OSF-ID commit) or an action=="demo_export" row
+    (Gate 4 workbench export) for exactly ONE test subject, S1/S3 only. All 40 test subjects appear in the confirmatory rows."""
     t = [r for r in _log() if r["role"] == "test"]
-    for r in t:
+    demo = [r for r in t if r["action"] == "demo_export"]
+    confirm = [r for r in t if r["action"] != "demo_export"]
+    for r in confirm:
         assert r["session"] in ("session1", "session3"), r
         assert r["git_sha"].startswith(TEST_RUN_SHA), r
         assert r["utc"][:19] > OSF_LOGGED_UTC, r
-    if t:
-        assert {r["subject"] for r in t} == set(SPLIT["test"])
+    for r in demo:
+        assert r["session"] in ("session1", "session3"), r
+        assert r["utc"][:19] > OSF_LOGGED_UTC, r
+    assert len({r["subject"] for r in demo}) <= 1, "demo_export may touch exactly one test subject"
+    if confirm:
+        assert {r["subject"] for r in confirm} == set(SPLIT["test"])
+
+
+def test_demo_export_subject_is_the_median_h1a_subject():
+    """The one demo_export test subject must be the subject the DESIGN §1.7 rule picks from the held-out per_subject.csv."""
+    demo = {r["subject"] for r in _log() if r["role"] == "test" and r["action"] == "demo_export"}
+    if not demo:
+        pytest.skip("no demo export yet")
+    import export_demo as E
+    chosen, _ = E.choose_replay_subject(E.read_rows())
+    assert demo == {chosen}
 
 
 def test_no_test_session2_or_lemon_files_on_disk():
