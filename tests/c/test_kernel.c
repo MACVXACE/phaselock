@@ -133,12 +133,24 @@ static void test_blanking(void) {
   CHECK(memcmp(R0, s.R, sizeof R0) != 0);              /* adaptation resumes after blanking */
 }
 
+/* bits(v): |v| < 2^bits. Bounds for the Q23 paths (SPEC 3.3 erratum rows, derived from the saturation limits, not measured):
+ *  forecast accumulator: |a| <= L*|w|*|z| <= 2^4 * 2^19 * (PL_FC_LIM<<PL_FC_FRAC = 2^28) = 2^51  -> 52 bits (inclusive bound)
+ *  quadrature, yk*cos: the FCAST guard (max|z| <= 4*abs_ewma < 2^25) is reached first: |yk| < 2^25, |cos| <= 2^15 -> < 2^40 -> 40 bits
+ *  quadrature, num*csc: |num| < 2^26 (two terms < 2^25), csc_max = max(lut_csc_q15) -> 26 + bits(csc_max) bits */
+static unsigned bits_of(int64_t v) { return v < 0 ? bits_of(-v) : (v ? 64u - (unsigned)__builtin_clzll((uint64_t)v) : 0u); }
+static unsigned csc_bits(void) {
+  int64_t m = 0;
+  for (int i = 0; i < PL_LUT_N; i++) if (CFG.lut_csc_q15[i] > m) m = CFG.lut_csc_q15[i];
+  return bits_of(m);
+}
+
 static unsigned bound_check(const char *scenario, const pl_probe_t *p, unsigned P) {
   struct { const char *n; unsigned obs, bound; } t[] = {
     {"R", p->max_bits_R, P + 30}, {"r", p->max_bits_r, P + 39}, {"e*u", p->max_bits_eu, 39},
-    {"(delta>>P)*w", p->max_bits_ridge, 49}, {"biquad acc", p->max_bits_bq_acc, 56}, {"w", p->max_bits_w, 20}};
+    {"(delta>>P)*w", p->max_bits_ridge, 49}, {"biquad acc", p->max_bits_bq_acc, 56}, {"w", p->max_bits_w, 20},
+    {"fcast acc", p->max_bits_fc, 52}, {"quad yk*cos", p->max_bits_qcos, 40}, {"quad num*csc", p->max_bits_qcsc, 26 + csc_bits()}};
   unsigned fails = 0;
-  for (unsigned i = 0; i < 6; i++) {
+  for (unsigned i = 0; i < sizeof t / sizeof t[0]; i++) {
     printf("  T13 %-10s %-13s observed %2u bits  bound %2u bits (|v| < 2^bits)\n", scenario, t[i].n, t[i].obs, t[i].bound);
     if (t[i].obs > t[i].bound) fails++;
   }
@@ -151,6 +163,7 @@ static void test_word_length(void) {
   for (int i = 0; i < 100000; i++) pl_process_sample(&ST, (int32_t)lround(900 * cos(2 * M_PI * (9 + 0.0001 * (i % 3000)) * i / 500.0) + 400 * gauss()));
   pl_probe_t pr; pl_get_probe(&ST, &pr);
   CHECK(bound_check("dev-like", &pr, CFG.P) == 0);
+  CHECK(pr.max_bits_fc > 0 && pr.max_bits_qcos > 0 && pr.max_bits_qcsc > 0);   /* the new probes see the Q23 paths */
   printf("  T13 dev-like: w clamps %u of %u updates\n", pr.n_w_clamp, pr.n_updates);
   CHECK(pr.n_updates == 0 || pr.n_w_clamp * 1000u <= pr.n_updates);
   /* full-scale stress: P=13, L=16, u pinned at the +-2^15 rail (AGC frozen by P_g=24 and seed), w forced to the clamp */

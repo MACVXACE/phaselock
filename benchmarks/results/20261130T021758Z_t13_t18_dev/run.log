@@ -1,0 +1,17 @@
+run_id=20261130T021758Z_t13_t18_dev git=914502c74ff730153421482f47582a497fefd87f dirty_files=19
+20 dev subjects x {S1, S3}, primary montage, full records, frozen PHASELOCK config (L16 P9 D2 +-2 Hz), 6000000 samples, 9160489 DCD updates
+
+T13 R       max observed 31 bits (at sub-18 S3)  bound [39] bits  violations 0/40  PASS
+T13 r       max observed 24 bits (at sub-18 S3)  bound [48] bits  violations 0/40  PASS
+T13 eu      max observed 24 bits (at sub-18 S3)  bound [39] bits  violations 0/40  PASS
+T13 ridge   max observed 30 bits (at sub-47 S1)  bound [49] bits  violations 0/40  PASS
+T13 bq_acc  max observed 52 bits (at sub-18 S3)  bound [56] bits  violations 0/40  PASS
+T13 w       max observed 16 bits (at sub-01 S3)  bound [20] bits  violations 0/40  PASS
+T13 fc      max observed 37 bits (at sub-18 S3)  bound [52] bits  violations 0/40  PASS
+T13 qcos    max observed 36 bits (at sub-18 S3)  bound [40] bits  violations 0/40  PASS
+T13 qcsc    max observed 36 bits (at sub-18 S3)  bound [44] bits  violations 0/40  PASS
+T13 w clamps: total 0/9160489 updates = 0.00000%, worst record 0.00000% (limit 0.1%)  PASS
+T18 u saturation (AGC+biquad clips; upper bound on AGC clipping): total 95/6000000 = 0.00158%, worst record 0.06333% (limit 0.1%)  PASS
+n_e_sat (|e| > 2^24): total 0
+records with any u saturation: 1/40; with any w clamp: 0/40
+OVERALL: PASS

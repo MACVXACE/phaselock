@@ -180,6 +180,37 @@ static void test_lut_index(void) {
   CHECK(worst == 0);
 }
 
+/* F-5: pl_init must reject a biquad whose sum|coeff| (Q2.30) times the state limit (2^15-1)*2^PL_BQ_FRAC would reach 2^56
+ * (SPEC 3.3 accumulator assertion). Limit: sum|coeff| <= floor((2^56-1) / 8388352) = 8590196744 (about 8.0002 * 2^30). */
+static void test_init_biquad_bound(void) {
+  static pl_config_t c; static struct pl_state st;
+  const int64_t lim = ((int64_t)PL_SIG_LIM) << PL_BQ_FRAC;
+  const int64_t maxsum = (((int64_t)1 << 56) - 1) / lim;
+  c = cfg_blank();
+  c.n_sos = 1;
+  for (int j = 0; j < 5; j++) c.sos_q30[0][j] = INT32_MAX;                  /* 5*(2^31-1) = 2^33.3: the audit's example */
+  CHECK(pl_init(&st, &c) < 0);
+  /* exactly at the limit: accepted; one count over: rejected (signs are irrelevant) */
+  for (int j = 0; j < 4; j++) c.sos_q30[0][j] = (j & 1) ? -INT32_MAX : INT32_MAX;
+  c.sos_q30[0][4] = (int32_t)(maxsum - 4 * (int64_t)INT32_MAX);
+  CHECK(pl_init(&st, &c) == 0);
+  c.sos_q30[0][4] += 1;
+  CHECK(pl_init(&st, &c) < 0);
+  c.sos_q30[0][4] = -c.sos_q30[0][4];
+  CHECK(pl_init(&st, &c) < 0);
+  c.sos_q30[0][0] = INT32_MIN;                                              /* |INT32_MIN| = 2^31 must not wrap */
+  CHECK(pl_init(&st, &c) < 0);
+  /* a typical designed band-pass passes, and the second section is checked too */
+  c.n_sos = 2;
+  const int32_t good[5] = {20000000, 0, -20000000, -2000000000, 1000000000};
+  for (int j = 0; j < 5; j++) { c.sos_q30[0][j] = good[j]; c.sos_q30[1][j] = good[j]; }
+  CHECK(pl_init(&st, &c) == 0);
+  c.sos_q30[1][3] = INT32_MAX; c.sos_q30[1][4] = INT32_MAX; c.sos_q30[1][0] = INT32_MAX; c.sos_q30[1][1] = INT32_MAX; c.sos_q30[1][2] = INT32_MAX;
+  CHECK(pl_init(&st, &c) < 0);
+  c.n_sos = 1;                                                              /* sections beyond n_sos are not inspected */
+  CHECK(pl_init(&st, &c) == 0);
+}
+
 int main(void) {
   test_state_size();
   test_dc_block();
@@ -187,5 +218,6 @@ int main(void) {
   test_rsqrt();
   test_gate();
   test_lut_index();
+  test_init_biquad_bound();
   return pl_test_report("test_stages");
 }

@@ -27,6 +27,12 @@ int pl_init(pl_state_t *st, const pl_config_t *c) {
   if (c->P_hp < 1 || c->P_hp > 15 || c->P_g < 1 || c->P_g > 24 || c->P_f < 1 || c->P_f > 15) return -9;
   if (c->agc_seed_q15 <= 0 || c->delta_q30 < 0) return -10;
   if (c->dphi_min_q8 <= 0 || c->dphi_max_q8 <= c->dphi_min_q8) return -11;
+  /* SPEC 3.3 biquad accumulator assertion: |acc| <= sum|coeff| * state limit < 2^56, state limit = (2^15-1) * 2^PL_BQ_FRAC */
+  for (unsigned i = 0; i < c->n_sos; i++) {
+    int64_t sum = 0;
+    for (unsigned j = 0; j < 5; j++) sum += iabs64(c->sos_q30[i][j]);          /* <= 5 * 2^31: no overflow */
+    if (sum > (((int64_t)1 << 56) - 1) / ((int64_t)PL_SIG_LIM << PL_BQ_FRAC)) return -12;
+  }
   state_reset(st, c);
   return 0;
 }

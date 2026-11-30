@@ -114,6 +114,7 @@ void pl_ar_step(pl_state_t *st, int32_t yin, uint16_t *flags) {
   for (unsigned j = 1; j <= K; j++) {
     int64_t a = 0;
     for (unsigned i = 1; i <= L; i++) a += (int64_t)st->w[i - 1] * z[L + j - 1 - i];
+    note_bits(&pr->max_bits_fc, a);
     int64_t v = asr_round(a, 15);
     if (v > ((int64_t)PL_FC_LIM << PL_FC_FRAC) || v < -((int64_t)PL_FC_LIM << PL_FC_FRAC)) {
       v = sat_sym(v, (int64_t)PL_FC_LIM << PL_FC_FRAC); unstable = 1; *flags |= PL_SAT;
@@ -126,7 +127,9 @@ void pl_ar_step(pl_state_t *st, int32_t yin, uint16_t *flags) {
   /* S7 quadrature at the tracked frequency */
   const int idx = pl_lut_index(st, st->dphi_q8);
   const int64_t yk = z[L + K - 1], ykm1 = z[L + K - 2];
+  note_bits(&pr->max_bits_qcos, yk * c->lut_cos_q15[idx]);
   int64_t num = asr_round(yk * c->lut_cos_q15[idx], 15) - ykm1;
+  note_bits(&pr->max_bits_qcsc, num * c->lut_csc_q15[idx]);
   int64_t Qv = sat_sym(asr_round(num * c->lut_csc_q15[idx], 15), (int64_t)1 << 30);
   /* y = A cos(th): Q = -A sin(th), so the analytic signal is (I, -Q) */
   uint16_t phi = st->phi; int32_t amp = 0;

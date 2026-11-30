@@ -1,0 +1,80 @@
+{
+  "bench": {
+    "label": "host timing: MacBook Air Apple M2 (NOT MCU)",
+    "timer_tick_us": 0.0417,
+    "sizeof_pl_state_t": 2560,
+    "input": "real dev EEG (ds004148 S1 primary, concatenated per subject, pl_init per subject)",
+    "n_segments": 20,
+    "n_samples": 3000000,
+    "n_fire_decisions": 39025,
+    "cfg": {
+      "fs_in": 500,
+      "D": 2,
+      "L": 16,
+      "P": 9,
+      "Nu": 4,
+      "Mb": 15,
+      "k": 3,
+      "n_sos": 1
+    },
+    "per_sample": {
+      "n": 3000000,
+      "p50_us": 0.5417,
+      "p95_us": 0.75,
+      "p99_us": 0.7917,
+      "max_us": 54.125
+    },
+    "gate_step_per_call_tick_limited": {
+      "n": 3000000,
+      "p50_us": 0.0,
+      "p95_us": 0.0417,
+      "p99_us": 0.0417,
+      "max_us": 7.75
+    },
+    "gate_step_batched_1000_per_call": {
+      "n": 3000,
+      "p50_us": 0.0038,
+      "p95_us": 0.0061,
+      "p99_us": 0.0082,
+      "max_us": 0.0398
+    },
+    "per_10ms_block_5_samples": {
+      "n": 600000,
+      "p50_us": 1.75,
+      "p95_us": 2.2917,
+      "p99_us": 2.375,
+      "max_us": 63.5833
+    },
+    "per_10ms_block_incl_gate": {
+      "n": 600000,
+      "p50_us": 1.75,
+      "p95_us": 2.3333,
+      "p99_us": 2.375,
+      "max_us": 63.625
+    }
+  },
+  "footprint": {
+    "size_output": "__TEXT\t__DATA\t__OBJC\tothers\tdec\thex\n844\t0\t0\t64\t908\t38c\t/var/folders/xd/x8yz3pcx6qqcyrdr4k45zp0c0000gn/T/tmpfqylf65t/pl_agc.o\n336\t0\t0\t64\t400\t190\t/var/folders/xd/x8yz3pcx6qqcyrdr4k45zp0c0000gn/T/tmpfqylf65t/pl_dsp.o\n408\t0\t0\t32\t440\t1b8\t/var/folders/xd/x8yz3pcx6qqcyrdr4k45zp0c0000gn/T/tmpfqylf65t/pl_cordic.o\n3976\t0\t0\t64\t4040\tfc8\t/var/folders/xd/x8yz3pcx6qqcyrdr4k45zp0c0000gn/T/tmpfqylf65t/pl_ar.o\n1416\t0\t0\t256\t1672\t688\t/var/folders/xd/x8yz3pcx6qqcyrdr4k45zp0c0000gn/T/tmpfqylf65t/pl_kernel.o\n384\t0\t0\t96\t480\t1e0\t/var/folders/xd/x8yz3pcx6qqcyrdr4k45zp0c0000gn/T/tmpfqylf65t/pl_gate.o",
+    "wasm_bytes": 14346
+  },
+  "op_count": {
+    "formula": {
+      "MAC": "L (pred) + L (R row) + 2L (e*u, ridge) + L*k (forecast) + 4 (quadrature) + 1 (amp)",
+      "add_compare": "(Nu + Mb)*L (argmax scans) + Nu*L (r column update) + ~6L (R/r forgetting, adds) + 80 (CORDIC: 16 iter x 5)",
+      "move": "(L-1)^2 (R diagonal shift) + L (history) + L*k (forecast buffer)",
+      "cordic_iterations": 16,
+      "integer_divides": "1 per AR step (score) + 1 per fire candidate (scheduler)"
+    },
+    "numeric": {
+      "L": 16,
+      "Nu": 4,
+      "Mb": 15,
+      "k": 3,
+      "MAC": 117,
+      "add_compare": 544,
+      "move": 289
+    },
+    "tag": "[ESTIMATED - UNVERIFIED ON SILICON]"
+  },
+  "config_file": "config.json"
+}

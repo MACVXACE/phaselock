@@ -82,6 +82,30 @@ def test_T1_golden_vectors(name):
         assert hashlib.sha256(_run_wasm(cfg, x)).hexdigest() == h_out, "WASM != ctypes"
 
 
+def test_T1_real_eeg_golden():
+    """SPEC 11 T1 / audit F-1: 60 s of real dev EEG (sub-01, S1, primary montage, ds004148 CC0) through the FROZEN PHASELOCK config
+    (L16 P9 D2, built by pipeline.phaselock_cfg; regenerate with tests/golden/make_real_eeg_golden.py). C tool == ctypes == WASM == committed hash."""
+    xin = np.frombuffer(open(os.path.join(GOLDEN, "real_eeg_sub01_s1_60s.in.i32"), "rb").read(), dtype="<i4")
+    cfg_b = open(os.path.join(GOLDEN, "real_eeg_frozen_sub01.cfg.bin"), "rb").read()
+    want = dict(l.split() for l in open(os.path.join(GOLDEN, "real_eeg_frozen_sub01.sha256")).read().strip().splitlines())
+    assert len(xin) == 60 * FS
+    assert hashlib.sha256(xin.tobytes()).hexdigest() == want["input"]
+    assert hashlib.sha256(cfg_b).hexdigest() == want["cfg"]
+    cfg = K.Config.from_buffer_copy(cfg_b)
+    assert (cfg.L, cfg.P, cfg.D, cfg.n_sos, cfg.fs_in) == (16, 9, 2, 1, 500), "not the frozen PHASELOCK config"
+    out = K.Kernel(cfg).process_block(xin)
+    ctypes_bytes = K.out_stream_bytes(out)
+    assert hashlib.sha256(ctypes_bytes).hexdigest() == want["output"]
+    assert hashlib.sha256(_run_c_tool(cfg, xin)).hexdigest() == want["output"], "C test binary != committed golden"
+    if HAVE_WASM:
+        assert hashlib.sha256(_run_wasm(cfg, xin)).hexdigest() == want["output"], "WASM != committed golden"
+    else:
+        pytest.fail("WASM build missing (make wasm)")
+    # the golden must exercise the estimator, not only warm-up/abstain paths
+    scored = out[int(cfg.warmup_samples):]
+    assert (scored["amp_q15"] > 0).mean() > 0.9 and scored["dphi_q8"].std() > 0
+
+
 def test_T1_wasm_present():
     assert HAVE_WASM, "WASM build missing (make wasm) or node absent"
 

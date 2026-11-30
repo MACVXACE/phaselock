@@ -1,5 +1,5 @@
 /* PHASELOCK kernel: public C11 API, the contract between kernel, bindings and harness.
- * Spec: SPEC.md v0.3 §3–§5, §7.3–§7.4. Per-sample path: integer only, no heap, no float.
+ * Spec: SPEC.md v0.4 §3–§5, §7.3–§7.4. Per-sample path: integer only, no heap, no float.
  * Fixed-point conventions:
  *   Qn    = signed value scaled by 2^n.
  *   angle = uint16 binary angle; 65536 = 2*pi. Unsigned wrap is the circular wrap.
@@ -70,6 +70,7 @@ typedef struct {
 /* ---- diagnostics probe (T13 word-length probe, clamp counters) ---- */
 typedef struct {
   uint8_t  max_bits_R, max_bits_r, max_bits_eu, max_bits_ridge, max_bits_bq_acc, max_bits_w;
+  uint8_t  max_bits_fc, max_bits_qcos, max_bits_qcsc;   /* forecast accumulator; quadrature yk*cos and num*csc products */
   uint32_t n_w_clamp, n_e_sat, n_u_sat, n_updates;
   int32_t  w_q15[PL_MAX_L];
 } pl_probe_t;
@@ -98,7 +99,7 @@ extern "C" {
 /* Kernel lifecycle. pl_state_t is opaque in size only via pl_state_size(); callers allocate statically. */
 typedef struct pl_state pl_state_t;
 size_t   pl_state_size(void);                                  /* == sizeof(pl_state_t), T11 */
-int      pl_init(pl_state_t *st, const pl_config_t *cfg);      /* 0 ok, <0 invalid config; no alloc */
+int      pl_init(pl_state_t *st, const pl_config_t *cfg);      /* 0 ok, <0 invalid config (-12: biquad sum|coeff| breaks the 2^56 accumulator bound); no alloc */
 void     pl_reset(pl_state_t *st);                             /* == fresh pl_init (T7) */
 pl_out_t pl_process_sample(pl_state_t *st, int32_t x_q15);     /* estimator only; gate not applied */
 size_t   pl_process_block(pl_state_t *st, const int32_t *x_q15, pl_out_t *out, size_t n);

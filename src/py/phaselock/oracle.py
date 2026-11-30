@@ -28,7 +28,7 @@ def lut_bin_frequency(idx):
     return K.F_LO + idx * (K.F_HI - K.F_LO) / (K.LUT_N - 1)
 
 
-def run_oracle(x, cfg, continuous_lut=False):
+def run_oracle(x, cfg, continuous_lut=False, y_noise=None):
     c = cfg
     D, L, P, k = c.D, c.L, c.P, c.k
     fs = c.fs_in
@@ -72,7 +72,7 @@ def run_oracle(x, cfg, continuous_lut=False):
         dec += 1
         if dec >= D:
             dec = 0; age = 0; have_ar = True; flags_ar = 0
-            y = v
+            y = v if y_noise is None else v + y_noise[i]    # y_noise: test-only perturbation of the AR-stage input (T9 floor, F-4)
             pred = float(w @ hist)
             e = _sat(y - pred, 2.0**24)
             if L > 1:

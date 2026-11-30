@@ -69,6 +69,8 @@ if __name__ == "__main__":
         meds = {k: np.nanmedian([r[k] for r in R]) for k in THR}
         t9 = all((meds[k] <= THR[k]) if k in ("median_deg", "p99_deg") else (meds[k] >= THR[k]) for k in THR)
         log.append(f"{cfg} T9 (SPEC v0.4: median over subjects meets every limit): {'PASS' if t9 else 'FAIL'}")
+        if cfg == "frozen_candidate|kernel_lut_oracle":
+            frozen_pass = t9
         log.append(f"{cfg} frac_unstable median={np.median([r['frac_unstable'] for r in R]):.3g}")
         log.append(f"{cfg} median-over-subjects |dphase| by oracle-amplitude decile (0=lowest): " +
                    " ".join(f"{np.median([r[f'amp_dec{d}_median_deg'] for r in R]):.3f}" for d in range(10)))
@@ -76,3 +78,4 @@ if __name__ == "__main__":
                    " ".join(f"{np.median([r[f'amp_dec{d}_p99_deg'] for r in R]):.2f}" for d in range(10)))
     (out / "run.log").write_text("\n".join(log) + "\n")
     print("\n".join(log))
+    sys.exit(0 if frozen_pass else 1)   # make check-all: the frozen PHASELOCK config must pass T9
