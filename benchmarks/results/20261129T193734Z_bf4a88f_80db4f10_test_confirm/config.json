@@ -1,0 +1,101 @@
+{
+ "status": "FROZEN 2026-11-29, founder-approved. Chosen from dev tuning run 20261129T111803Z_b4c0e2e_tune_dev (SPEC v0.4 \u00a77.1 selection rule). The frozen protocol is this file plus the repository code at the freeze commit cited in docs/OSF_PREREGISTRATION.md.",
+ "split": "benchmarks/configs/split.json",
+ "fs": 500,
+ "cal_session": "session1",
+ "score_session": "session3",
+ "channel": "primary",
+ "d_act_s": 0.01,
+ "d_cmp_samples": 1,
+ "sigma_act_s": 0.0,
+ "phi_target_rad": 3.141592653589793,
+ "tracker_P_f": 7,
+ "gate": {
+  "env_half_bw": 2.0,
+  "env_tau_s": 0.5,
+  "refractory_frac_q8": 205
+ },
+ "gt_margin_s": 1.0,
+ "dev_smoke": {
+  "max_seconds": 60,
+  "step": 1
+ },
+ "methods": {
+  "PHASELOCK": {
+   "L": 16,
+   "P": 9,
+   "D": 2,
+   "half_bw": 2.0
+  },
+  "c-ecHT": {
+   "half_bw": 5.0,
+   "filt_order": 2,
+   "window_s": 0.125
+  },
+  "ecHT": {
+   "half_bw": 3.0,
+   "filt_order": 1,
+   "window_s": 0.5
+  },
+  "phastimate-AR": {
+   "window": 1000,
+   "ar_order": 50
+  },
+  "Fourier": {
+   "window_s": 0.25
+  },
+  "ETP": {
+   "window_s": 0.5
+  },
+  "Burg-AR": {
+   "order": 50,
+   "context_s": 1.0,
+   "half_bw": 3.0
+  }
+ },
+ "start_s": 6.0,
+ "margin_s": 1.0,
+ "own_gate": {
+  "aci_gamma_q16": 655,
+  "aci_alpha_q16": 6554,
+  "q_init": 16384,
+  "label": "Morlet 3 cycles at IAF, D_lab = half length",
+  "bins": "S1 score quantiles 25/50/75%",
+  "theta_tol": "per subject, matched to shared-gate S1 trigger count"
+ },
+ "tuning": {
+  "run": "20261129T111803Z_b4c0e2e_tune_dev",
+  "selection": "min over grid of median across dev subjects of per-subject mean circular abs error",
+  "edge_of_grid": {
+   "PHASELOCK": [
+    "L",
+    "P",
+    "D",
+    "half_bw"
+   ],
+   "c-ecHT": [
+    "half_bw",
+    "filt_order",
+    "window_s"
+   ],
+   "ecHT": [
+    "half_bw",
+    "filt_order",
+    "window_s"
+   ],
+   "phastimate-AR": [
+    "window",
+    "ar_order"
+   ],
+   "Fourier": [
+    "window_s"
+   ],
+   "ETP": [],
+   "Burg-AR": [
+    "order",
+    "context_s",
+    "half_bw"
+   ]
+  }
+ }
+}
