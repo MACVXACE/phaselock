@@ -6,7 +6,7 @@
 
 **Registered text** (SPEC v0.4 §3.4 "Why the limits moved", §14 A3): two float64 oracles that differ only by ±0.5 LSB (or 2⁻⁸ LSB) of input noise "already disagree by a p99 of about 1.0–1.1° and an amplitude SNR of 31–34 dB", with the cited evidence `benchmarks/results/20261129T100508Z_t9_fidelity_dev/`.
 
-**Correction.** That directory did not contain these numbers, and no script producing them had been committed. They have now been reproduced by a committed script (`benchmarks/run_t9_floor.py`; results in `benchmarks/results/20261130T022326Z_t9_floor_dev/`). Values are medians over the 20 development subjects, frozen configuration:
+**Correction.** That directory did not contain these numbers, and no script producing them had been committed. They have now been reproduced by a committed script (`benchmarks/run_t9_floor.py`; results in `benchmarks/results/20261130T030155Z_t9_floor_dev/`, run on committed code at 527409e). Values are medians over the 20 development subjects, frozen configuration:
 
 | Perturbation | p99 phase gap | Amplitude SNR |
 |---|---|---|
@@ -16,13 +16,13 @@
 | AR-stage input ±2⁻⁸ LSB | 0.95° | 59.9 dB |
 
 - **The p99 statement holds** (1.0–1.1°).
-- **The amplitude-SNR statement does not hold for the frozen configuration:** the float-vs-float floor is 53–64 dB, not 31–34 dB. The 31–34 dB range matches only the kernel's synthetic default configuration (35–39 dB here), which is not the frozen configuration.
+- **The amplitude-SNR statement does not hold for the frozen configuration:** the float-vs-float floor is 53–64 dB, not 31–34 dB. The 31–34 dB figure corresponds to the *kernel-vs-oracle* amplitude SNR of the kernel's default configuration (median 33.9 dB, `benchmarks/results/20261129T142938Z_t9_fidelity_dev/run.log`), not to a float-vs-float floor; the float-vs-float floor of that default configuration is 35–39 dB. Neither is the frozen configuration.
 - **Consequence for T9:** none for the outcome. The frozen configuration passes the registered limits (median p99 1.14° ≤ 1.5°, amplitude SNR 52.4 dB ≥ 30 dB). The 30 dB limit therefore has a wide margin and could have been set much higher. The 1.5° p99 limit sits close to the measured floor.
-- **Also now committed:** the claim that "an integer mirror reproduces the kernel bit-exactly". `src/py/phaselock/intmirror.py` is bit-exact against the C kernel on all 20 development subjects for three configurations (`tests/kernel/test_intmirror.py`).
+- **Also now committed:** the claim that "an integer mirror reproduces the kernel bit-exactly". `src/py/phaselock/intmirror.py` is bit-exact against the C kernel on all 20 development subjects for three configurations (`benchmarks/results/20261130T030155Z_t9_floor_dev/run.log`); a fast subset (20 s of one subject plus synthetic and saturation cases) runs in CI as `tests/kernel/test_intmirror.py`.
 
 ## E2. Fixed-point bound table (SPEC v0.4 §3.3)
 
-After the +8 fractional-bit changes, the registered bound table understated or omitted three rows. The corrected bounds, measured maxima on all 20 development subjects (S1 + S3, frozen configuration; `benchmarks/results/20261130T021758Z_t13_t18_dev/`), and full-scale stress maxima:
+After the +8 fractional-bit changes, the registered bound table understated or omitted three rows. The corrected bounds, measured maxima on all 20 development subjects (S1 + S3, frozen configuration; `benchmarks/results/20261130T030151Z_t13_t18_dev/`, committed code at 527409e), and full-scale stress maxima:
 
 | Term | Bound | Dev max | Stress max |
 |---|---|---|---|

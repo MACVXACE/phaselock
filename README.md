@@ -1,10 +1,10 @@
-# PHASELOCK — a pre-registered benchmark of causal alpha-phase triggering
+# Causal alpha-trough trigger benchmark (7 methods), with the PHASELOCK fixed-point kernel
 
-> **Result: our method lost.** On the single held-out test run (40 subjects, OSF pre-registration [osf.io/4r79m](https://osf.io/4r79m)), PHASELOCK was **4.2° worse** than calibrated ecHT (Hodges–Lehmann; 97.5% interval 3.5° to 5.0° worse; better on 1 of 40 subjects) and ranked **5th of 7** methods. Its own conformal gate was also worse than a plain amplitude gate (H1b). Both outcomes were pre-registered as possible and are reported as measured.
+> **Result: our method lost.** On the single held-out test run (40 subjects, OSF pre-registration [osf.io/4r79m](https://osf.io/4r79m)), PHASELOCK was **4.2° worse** than calibrated ecHT (Hodges–Lehmann; 95% interval from one-sided 97.5% bounds: 3.5° to 5.0° worse; better on 1 of 40 subjects) and ranked **5th of 7** methods. Its own conformal gate was also worse than a plain amplitude gate (H1b: forehead proxy channel, matched S1 trigger count; 1.2 percentage points more wrong-half-cycle pulses). Both outcomes were pre-registered as possible and are reported as measured.
 
 What this repository is:
 1. **An open, leakage-locked benchmark** of seven causal methods that predict the phase of the alpha rhythm (8–12 Hz) and decide when to fire a stimulus at the alpha trough. It uses replayed public EEG, one shared gate for every method, a frozen configuration hash, and a file-access audit.
-2. **A deterministic fixed-point C11 kernel** (PHASELOCK: recursive DCD-RLS AR forecaster), integer-only and heap-free, bit-identical across C, Python (ctypes) and WebAssembly.
+2. **A deterministic fixed-point C11 kernel** (PHASELOCK: recursive DCD-RLS AR forecaster), integer-only with no heap in the kernel (host code allocates state once per channel; no memory growth), bit-identical across C, Python (ctypes) and WebAssembly. RAM per channel: 2,560 B state + 2,176 B run-time config = 4,736 B, plus a small stack array (host build).
 
 ## Held-out result (ds004148, 40 test subjects, S3, Oz–mean(TP9,TP10), 10 ms actuation latency, shared gate)
 
@@ -21,14 +21,16 @@ What this repository is:
 Source: `benchmarks/results/20261129T193734Z_bf4a88f_80db4f10_test_confirm/` (`always_reported.json`, `per_subject.csv`). Corrected confidence bounds (an off-by-one fixed after the jury review; no flag changed): `benchmarks/results/20261130T020530Z_edd623b_80db4f10_stats_recompute/`.
 
 **Descriptive findings that do not depend on which estimator wins** (same files):
-- The shared amplitude gate matters more than the choice among the top estimators. Every method improves by about 5.5–8.5° when gated (c-ecHT 32.6° → 27.1°, PHASELOCK 38.7° → 31.8°), while the top three differ by about 2°.
-- Actuation latency costs every method: from 0 to 20 ms, about 4–7° (c-ecHT 24.8° → 30.7°). PHASELOCK was tuned at 10 ms, so its 0 ms value is not comparable.
+- **Gating, at matched yield (PHASELOCK lane only):** at the same trigger rate (yield ≈ 0.34), random gating gives 40.0°, the shared amplitude gate 31.8°, and an oracle gate that knows the true future amplitude 25.8°. The plain amplitude gate is 8.2° better than chance, with 6° of headroom left; both exceed the 2.1° spread among the top three estimators. Without matching, every method improves by 5.5–8.5° when gated, but the gate also roughly halves yield (c-ecHT 0.74 → 0.40), so that unmatched gain is not a fair comparison. Part of any gating gain may come from ground-truth phase being more reliable at high amplitude.
+- **Latency:** from 0 to 20 ms actuation latency, the six baselines lose 4.0–6.7° (c-ecHT 24.8° → 30.7°); yield is not matched across latencies. PHASELOCK alone gets *worse* at 0 ms than at 10 ms (33.97° vs 31.78°; rank 6 of 7 at 0 ms). All methods were tuned at 10 ms; the cause is not investigated. Actuation jitter of σ = 3 ms adds 1.2–2.0° at 10 ms (e.g. Burg-AR 26.96° → 28.99°).
 
 ## Limitations (read before citing)
 - Awake, eyes-closed resting EEG only; **not sleep onset**. Open-loop replay: no stimulus, no evoked response.
 - Host timing only (MacBook Air M2). **No MCU measurement and no power figures.**
-- Several baselines chose settings at the edge of their pre-registered tuning grids, so their scores are upper bounds on their error. That makes PHASELOCK's loss conservative.
-- PHASELOCK failed its original v0.3 fixed-point fidelity limits; they were amended before filing (`SPEC.md` §3.4, §14).
+- Most methods, PHASELOCK included, chose settings at the edge of their pre-registered tuning grids (`benchmarks/configs/frozen.json`). An edge optimum on development data does not bound test error, so the direction of any resulting bias is unknown.
+- No stimulation artifact or post-stimulus blanking is simulated (amplifier saturation and recovery after a real stimulus are untested).
+- PHASELOCK failed its original v0.3 fixed-point fidelity limits; they were amended before filing (`SPEC.md` §3.4, §14). Part of the registered justification for that amendment was wrong (amplitude-SNR floor); see `docs/OSF_ERRATUM_1.md` (**prepared, not yet filed on OSF**), which also corrects the bound table and a confidence-bound bug (no flag changed).
+- The DCD-RLS vs Yule-Walker ablation (F11) was run late, on development data only, exploratory: no accuracy claim for DCD-RLS (95% CI inside ±2°).
 - MATLAB-origin baselines are Python ports, not numerically validated against the originals.
 - The second dataset (MPI-LEMON) is a pre-declared post-v1.0 addendum; v1.0 is single-dataset.
 
@@ -45,7 +47,9 @@ cd src/py && ../../.venv/bin/python -m phaselock.data fetch-dev && cd ../..   # 
 .venv/bin/python benchmarks/run_confirm.py              # dev dry run of the confirmatory analysis
 .venv/bin/python benchmarks/run_confirm.py --unlock-test --osf-id 4r79m   # held-out run: fetches the 40 test subjects (S1, S3)
 .venv/bin/python benchmarks/recompute_stats.py <run_dir_name>             # corrected bounds from a run's per_subject.csv
-make bench && .venv/bin/python benchmarks/run_kernel_bench.py cfg_frozen.bin   # host latency, default and frozen config (host, not MCU)
+make bench-real                                         # host latency on real dev EEG, frozen config (host, not MCU)
+make web && make web-test && make web-serve             # workbench at http://localhost:8000 (web/data is committed)
+# make web-data regenerates web/data; it reads ONE test subject (sub-36, the median-difference replay subject), logged as demo_export
 ```
 
 Every data access is appended to `data/access_log.jsonl`. The held-out run refuses to start unless `benchmarks/configs/frozen.json` matches its committed hash and the code constants match the frozen file. The held-out run takes about 4–5 h on 8 cores.
