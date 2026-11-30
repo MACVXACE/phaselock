@@ -1,0 +1,16 @@
+{
+  "label": "host: MacBook Air Apple M2 (NOT MCU)",
+  "cpu": "Apple M2",
+  "machine": "macOS-26.5.1-arm64-arm-64bit-Mach-O",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "flags": "-O2 -std=c11 -Wall -Wextra -Wconversion -Werror (no -march=native)",
+  "git_sha": "7b3ff4b399a4c0886faa808b96b73f5cde450950",
+  "git_dirty": false,
+  "git_status_porcelain": [],
+  "seed": "xorshift64 88172645463325252 (synthetic input only)",
+  "warmup": "10 s wall clock",
+  "samples": 3000000,
+  "input": "real dev EEG (ds004148 S1 primary, concatenated per subject, pl_init per subject)",
+  "timer": "mach_absolute_time",
+  "command": "benchmarks/run_kernel_bench.py --real"
+}
