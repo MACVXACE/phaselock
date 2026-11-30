@@ -25,22 +25,42 @@ def test_split_reproducible():
     assert make_split(ids)["dev"] == SPLIT["dev"] and make_split(ids)["test"] == SPLIT["test"]
 
 
-def test_access_log_has_no_test_subject():
+# Post-unblinding T15 (Gate 3 juror fix): the single held-out run happened at bf4a88f. Every role=test row must come from that
+# run and nothing else: test subjects only, S1/S3 only, git_sha bf4a88f, timestamped after the OSF-ID commit 710bbf6
+# (2026-11-29T15:47:37Z, which recorded osf.io/4r79m). Dev rows are dev subjects only. No LEMON row ever.
+TEST_RUN_SHA = "bf4a88f"
+OSF_LOGGED_UTC = "2026-11-29T15:47:37"
+
+
+def _log():
     log = ROOT / "data/access_log.jsonl"
     if not log.exists():
-        pytest.skip("no access log yet")
-    recs = [json.loads(l) for l in log.read_text().splitlines()]
-    assert recs
-    for r in recs:
-        assert r["subject"] not in SPLIT["test"] and r["role"] == "dev", r
-        assert not any(t in r["path"] for t in SPLIT["test"] if r["path"]), r
-        assert r["subject"] in r["path"] and r["git_sha"]
+        pytest.skip("no access log")
+    return [json.loads(l) for l in log.read_text().splitlines()]
 
 
-def test_no_test_subject_files_on_disk():
+def test_access_log_roles_and_subjects():
+    for r in _log():
+        assert r["role"] in ("dev", "test"), r
+        assert r["subject"] in SPLIT[r["role"]] and r["subject"] in r["path"] and r["git_sha"], r
+        assert "lemon" not in json.dumps(r).lower(), r
+
+
+def test_test_rows_only_from_the_single_confirmatory_run():
+    t = [r for r in _log() if r["role"] == "test"]
+    for r in t:
+        assert r["session"] in ("session1", "session3"), r
+        assert r["git_sha"].startswith(TEST_RUN_SHA), r
+        assert r["utc"][:19] > OSF_LOGGED_UTC, r
+    if t:
+        assert {r["subject"] for r in t} == set(SPLIT["test"])
+
+
+def test_no_test_session2_or_lemon_files_on_disk():
     for sub in SPLIT["test"]:
-        assert not (ROOT / "data" / "reduced" / sub).exists()
-        assert not list((ROOT / "data").glob(f"raw*/{sub}"))
+        assert not (ROOT / "data" / "reduced" / sub / "session2_ec.npy").exists()
+        assert not [f for f in (ROOT / "data").glob(f"raw*/{sub}/**/*") if f.is_file()]
+    assert not list((ROOT / "data").glob("*lemon*")) and not list((ROOT / "data").glob("*LEMON*"))
 
 
 def test_lock(tmp_path):

@@ -57,3 +57,17 @@ def test_flags():
     assert f(0.2, -2, 12) == "INCONCLUSIVE"
     # SPEC v0.4 §9.2: LOSS takes precedence over TIE when both hold (founder decision 2026-11-29)
     assert f(0.99, -4.75, -2.46) == "LOSS" and f(0.5, -4, 0.0) == "TIE"
+
+
+def test_lcb_hand_case_and_small_n_equivalence():
+    # Gate 3 juror finding: the bound was the (c+2)-th Walsh average. n=5, alpha=0.05: c=0 -> LCB = smallest Walsh avg.
+    d = np.array([-0.1, 1, 2, 3, 4])
+    assert S.hl_lower_bound(d, 0.05) == -0.1
+    from scipy.stats import wilcoxon
+    rng = np.random.default_rng(0)
+    for n in (5, 6, 8, 10, 15):
+        for _ in range(400):
+            d = rng.normal(0.6, 1, n) + rng.normal(0, 1e-6, n)
+            p = wilcoxon(d, alternative="greater", method="exact").pvalue
+            for a in (0.025, 0.05):
+                assert (S.hl_lower_bound(d, a) > 0) == (p <= a)
