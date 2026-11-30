@@ -16,7 +16,7 @@ def circ_metrics(err):
             "mean_abs_deg": float(np.degrees(np.mean(np.abs(err)))),
             "rmse_deg": float(np.degrees(np.sqrt(np.mean(err ** 2)))),
             "bias_deg": float(np.degrees(np.angle(np.mean(np.exp(1j * err))))),
-            "sd_deg": float(np.degrees(np.sqrt(-2 * np.log(max(R, 1e-300))))),  # circular SD
+            "sd_deg": float(np.degrees(np.sqrt(-2 * np.log(min(max(R, 1e-300), 1.0))))),  # circular SD
             "wrong_half_rate": float(np.mean(np.abs(err) > np.pi / 2))}
 
 
@@ -57,7 +57,7 @@ def hl_lower_bound(d, alpha=ALPHA):
     ok = np.where(cdf <= alpha)[0]
     if len(ok) == 0:
         return -np.inf
-    return float(w[ok[-1] + 1])
+    return float(w[ok[-1]])  # (c+1)-th smallest = 0-based index c (Gate 3 juror fix)
 
 
 def hl_upper_bound(d, alpha=ALPHA):
