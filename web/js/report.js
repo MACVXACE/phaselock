@@ -1,3 +1,5 @@
+// Registration status, docs/GATE_LOG.md (W4-1): update this string when OSF approves the erratum.
+export const OSF_ERRATUM = "erratum 1 submitted 2026-11-30, pending OSF approval";
 // Pure view builders for the BENCHMARK-class panels: leaderboard, H1a/H1b lines, gating effect, data tables.
 // Every number is read from data/benchmark.json (exported from benchmarks/results/*). Builders return HTML/SVG strings so that
 // the Node tests can check them without a DOM. Every numeric element carries data-metric and data-source.
@@ -105,7 +107,7 @@ export function provenanceFooter(bench) {
   return `results: <span class="mono">${esc(p.sources.summary.replace(/\/[^/]*$/, "/"))}</span> ` +
     `git <span class="mono" data-metric="confirm_git_sha" data-source="${S}">${esc(p.confirm_git_sha.slice(0, 7))}</span> ` +
     `config <span class="mono" data-metric="config_sha" data-source="${S}">${esc(p.config_sha256.slice(0, 8))}</span> ` +
-    `OSF <span class="mono" data-metric="osf_id" data-source="${S}">${esc(p.osf_id)}</span>; ` +
+    `OSF <span class="mono" data-metric="osf_id" data-source="${S}">${esc(p.osf_id)}</span> (${OSF_ERRATUM}); ` +
     `interval bounds: <span class="mono">${esc(p.recompute_run_id)}</span>`;
 }
 

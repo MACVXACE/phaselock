@@ -1,0 +1,23 @@
+source=20261129T193734Z_bf4a88f_80db4f10_test_confirm git=09b3d91a4ca8ce8793dbe07a8cb093b7f14d9c16 n_subjects=40 (stats-only; per_subject.csv unchanged; descriptive, not pre-registered tests)
+pair | hl | lcb (orig -> corrected) | ucb (orig -> corrected) | n_positive
+PHASELOCK vs c-ecHT | 4.221 | 3.499 -> 3.498 | 5.031 -> 5.032 | 39
+PHASELOCK vs ecHT | 2.395 | 1.404 -> 1.392 | 3.447 -> 3.456 | 34
+PHASELOCK vs phastimate-AR | -0.180 | -0.863 -> -0.865 | 0.553 -> 0.556 | 17
+PHASELOCK vs Fourier | -4.218 | -5.702 -> -5.712 | -2.840 -> -2.839 | 5
+PHASELOCK vs ETP | -8.348 | -9.634 -> -9.635 | -6.952 -> -6.942 | 1
+PHASELOCK vs Burg-AR | 3.991 | 3.243 -> 3.242 | 5.101 -> 5.123 | 39
+c-ecHT vs ecHT | -1.779 | -2.524 -> -2.525 | -1.162 -> -1.152 | 7
+c-ecHT vs phastimate-AR | -3.875 | -4.976 -> -4.979 | -3.055 -> -3.053 | 1
+c-ecHT vs Fourier | -8.813 | -10.885 -> -10.904 | -6.992 -> -6.964 | 1
+c-ecHT vs ETP | -12.698 | -14.280 -> -14.283 | -11.143 -> -11.112 | 0
+c-ecHT vs Burg-AR | -0.025 | -0.428 -> -0.433 | 0.467 -> 0.468 | 21
+ecHT vs phastimate-AR | -2.189 | -3.201 -> -3.203 | -1.057 -> -1.048 | 9
+ecHT vs Fourier | -6.878 | -8.543 -> -8.576 | -5.195 -> -5.177 | 3
+ecHT vs ETP | -10.885 | -12.705 -> -12.729 | -9.025 -> -9.011 | 1
+ecHT vs Burg-AR | 1.742 | 1.186 -> 1.183 | 2.445 -> 2.447 | 34
+phastimate-AR vs Fourier | -4.511 | -6.219 -> -6.224 | -2.800 -> -2.786 | 9
+phastimate-AR vs ETP | -8.382 | -9.737 -> -9.741 | -7.092 -> -7.090 | 0
+phastimate-AR vs Burg-AR | 3.808 | 3.097 -> 3.096 | 4.683 -> 4.707 | 39
+Fourier vs ETP | -3.583 | -5.183 -> -5.215 | -2.048 -> -2.039 | 9
+Fourier vs Burg-AR | 9.094 | 7.456 -> 7.424 | 10.923 -> 10.924 | 39
+ETP vs Burg-AR | 12.831 | 11.246 -> 11.246 | 14.510 -> 14.545 | 40

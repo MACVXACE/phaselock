@@ -37,7 +37,7 @@
   - **F-5** `pl_init` rejects biquad configs that would break the 2⁵⁶ bound; new forecast and quadrature probes.
   - **T20** 50 Hz at 0 dB: ≈ +1.0° median error and ≈ 7% fewer fires; no instability (`20261130T022623Z_t20_linenoise_dev`).
   - **F11** EXPLORATORY, dev only: DCD-RLS vs batch Yule-Walker HL +0.66° [−0.03, +1.47], inside ±2°, so no accuracy claim for DCD-RLS. The first run (`20261130T021319Z_da67c37_f11_dev_exploratory`) ran on a dirty tree (concurrent uncommitted kernel work) and is superseded by the clean re-run `20261130T024929Z_d20ffb0_f11_dev_exploratory`, with identical numbers. Likewise the bench `021700Z` is superseded by `024720Z`.
-  - **F-10 remainder not done:** per-step 64-bit divide, op-count reconciliation, RAM including `pl_config_t`, WASM `_malloc` note.
+  - **F-10 remainder not done:** per-step 64-bit divide, op-count reconciliation, RAM including `pl_config_t`, WASM `_malloc` note. (Later: RAM including `pl_config_t` added to the README at Gate 4 and itemised at Gate 5.)
 - 2026-11-30 (G4 build): workbench `web/` (commits 7b3ff4b, 0f7f1a9, fd3015d).
   - **Post-unblinding test-data access for the demo:** sub-36 S1 and S3, action `demo_export`, 2 rows, 2026-11-30T02:28Z, git 914502c. sub-36 is the replay subject by DESIGN §1.7, the median H1a paired difference. With n = 40 the even-n rule, **written in code after unblinding (`benchmarks/export_demo.py`)**, takes rank 20 of the ascending sort: the middle subject on which PHASELOCK looks worse (d = −4.25°; the other middle subject is sub-13, d = −4.08°). `tests/test_leakage.py` allows exactly this access.
   - SPEC §9.4 still contains "calibrated abstention" (registered text, unchanged); the phrase is removed from demo, README and pitch per W-4.

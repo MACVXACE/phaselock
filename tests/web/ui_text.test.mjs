@@ -102,3 +102,14 @@ test("interval wording: every [lcb, ucb] display is named 95% interval (one-side
   assert.equal(R.INTERVAL, "95% interval (one-sided 97.5% bounds)");
   assert.ok(!/97\.5% bounds \$\{bounds\}/.test(js));
 });
+
+test("every on-screen OSF citation carries the erratum status (Gate 5 jury)", async () => {
+  const { OSF_ERRATUM, provenanceFooter } = await import("../../web/js/report.js");
+  const { readFileSync } = await import("node:fs");
+  const assert = (await import("node:assert/strict")).default;
+  assert.match(OSF_ERRATUM, /erratum .*(pending|approved)/);
+  const bench = JSON.parse(readFileSync(new URL("../../web/data/benchmark.json", import.meta.url), "utf8"));
+  assert.ok(provenanceFooter(bench).includes(OSF_ERRATUM));
+  const main = readFileSync(new URL("../../web/js/main.js", import.meta.url), "utf8");
+  for (const line of main.split("\n").filter((l) => /`OSF /.test(l))) assert.ok(line.includes("OSF_ERRATUM"), line);
+});

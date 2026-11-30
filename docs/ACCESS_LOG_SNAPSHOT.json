@@ -1,0 +1,37 @@
+{
+ "file": "data/access_log.jsonl (git-ignored; kept on the author's machine)",
+ "snapshot_utc": "2026-11-30T08:13:57+00:00",
+ "sha256": "116e863e05784db8e4712066216b9c86bd6d2083d5edb7d933472fe2baa0a471",
+ "n_rows": 2321,
+ "rows_by_role": {
+  "dev": 1837,
+  "test": 484
+ },
+ "rows_by_role_action": {
+  "dev/download": 181,
+  "dev/load_reduced": 1596,
+  "dev/open_raw": 60,
+  "test/demo_export": 4,
+  "test/download": 240,
+  "test/load_reduced": 160,
+  "test/open_raw": 80
+ },
+ "test_rows_by_git_sha_action": {
+  "16f3b59/demo_export": 2,
+  "914502c/demo_export": 2,
+  "bf4a88f/download": 240,
+  "bf4a88f/load_reduced": 160,
+  "bf4a88f/open_raw": 80
+ },
+ "test_subjects": 40,
+ "test_sessions": [
+  "session1",
+  "session3"
+ ],
+ "lemon_rows": 0,
+ "test_utc_first_last": [
+  "2026-11-29T19:37:36.141842+00:00",
+  "2026-11-30T03:08:26.101905+00:00"
+ ],
+ "note": "The log grows with every logged read, so a later snapshot has a different hash; earlier rows are append-only."
+}

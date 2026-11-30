@@ -1,64 +1,69 @@
 # Outreach briefs (Gate 5)
 
-**Status:** draft for jury and founder review, 2026-11-30. **Nothing here has been sent.** No company, person or job title is named: every fit below is a segment hypothesis, marked `[UNVERIFIED — NEEDS DATA]` until the founder confirms a named target and a dated, sourced reason to contact them.
+**Status:** revised after the final jury, 2026-11-30. **Nothing here has been sent, and nothing should be sent before decisions G5-1, G5-2, G5-3 and G5-4 (below).** No company, person or job title is named: every fit is a segment hypothesis marked `[UNVERIFIED — NEEDS DATA]` until the founder confirms a named target and a dated, sourced reason to contact them.
 
-**Positioning (VC juror's recommendation, approved by the founder):** an independent, pre-registered evaluation harness and latency-budgeting service for causal phase-triggering. **Not** a better estimator.
+**Positioning (VC juror's recommendation, approved by the founder):** a pre-registered test bench and latency-budgeting service for causal phase-triggering, built by authors who lost on it. **Not** a better estimator.
 
 ## Rules for every message
-1. **Open with the loss.** Use the standard sentence (§0) before anything else.
-2. **No "why now"** unless it cites a dated, sourced trigger (a paper, a product release, a public call). None has been verified yet, so no brief contains one.
-3. **Banned:** "first", "beats", "state of the art", "calibrated abstention", "low-power", "MCU-ready", any cycle, power or price figure, and "sleep" except in the limitation line.
-4. **Every number comes from the results files** (the one-pager's table and the two findings). No new numbers in messages.
-5. **Cite the OSF registration with the erratum status:** "osf.io/4r79m (erratum submitted 2026-11-30, pending OSF approval)" until OSF approves it.
-6. **Never offer to rerun the 40-subject held-out set.** It has been used once (see decision G5-1).
+1. **Open with the loss sentence** (§0), including the erratum status.
+2. **No "why now"** unless it cites a dated, sourced trigger. None is verified, so no brief has one.
+3. **Banned:** "first", "beats", "state of the art", "calibrated abstention", "low-power", "MCU-ready", "real-time", "leakage-locked", "the same way", any cycle, power or price figure, and "sleep" except inside the limitation sentence.
+4. **Numbers come from the one-pager or from a named results file.** No new numbers in messages.
+5. **Never offer to rerun the 40-subject held-out set**, and never call a new scoring run "held-out": both datasets are public.
+6. **Say "our implementations of published methods"**, not "published methods": four of the six are our ports or reimplementations.
 
 ## 0. Standard sentences
 
-**Loss sentence.** "We pre-registered a benchmark of seven causal alpha-trough trigger methods on OSF, and our own kernel came fifth: 4.2° worse than calibrated ecHT on 40 held-out subjects."
+**Loss sentence.** "We registered a held-out test of seven causal alpha-trough trigger methods on OSF (osf.io/4r79m; erratum 1 submitted 2026-11-30, pending OSF approval), and our own kernel came fifth: its median paired error was 4.2° worse than calibrated ecHT's (Hodges–Lehmann; mean difference 4.7°), and it was better on only 1 of 40 subjects."
 
-**Offer.** "What we have is the harness: one shared gate, matched tuning budgets, a latency model and a logged, frozen test protocol. Send us one recorded session or your trigger implementation, and we'll score it the same way and send you the full report. The result is yours to publish or not."
+**Offer.** "What we have is the test bench: one shared gate, one latency model and one ground truth for every method, with tuning on separate development subjects and logged data access. If you send us a recording or your method, we'll build a scoring run for it next to the seven methods, with the code and logs open. It would be descriptive, not a held-out test, because our data are public."
 
-**Limit.** "This is awake, eyes-closed resting EEG from one public dataset, replayed open-loop; we have host timing only and no hardware or power measurement."
+**Limit.** "This is awake, eyes-closed resting EEG from one public dataset, replayed open-loop, so it says nothing about drowsiness or sleep; no stimulation artifact, amplifier saturation or blanking is simulated, and we have host timing only, with no hardware or power measurement."
 
 ---
 
-## Brief 1 — Phase-triggered TMS-EEG system vendors and labs
-**Fit hypothesis** `[UNVERIFIED — NEEDS DATA]`: teams that sell or run EEG-triggered TMS need to know how much phase accuracy their trigger chain loses to latency and gating, and have no neutral way to compare their estimator with published ones.
-**Lead number:** latency. "From 0 to 20 ms of actuation latency, six published methods lose 4.0–6.7° of trough-phase accuracy (trigger rates not matched); σ = 3 ms of jitter adds 1.1–2.0°."
-**Ask:** their trigger implementation, or one recorded session plus their measured end-to-end latency, scored at their latency.
-**Do not claim:** anything about TMS-evoked responses, closed-loop performance or clinical effect (open-loop replay; no stimulus).
+## Active briefs
+
+### Brief 1 — Phase-triggered TMS-EEG system vendors and labs
+**Fit hypothesis** `[UNVERIFIED — NEEDS DATA]`: teams that sell or run EEG-triggered TMS need to know how much phase accuracy their trigger chain loses to latency, and have no neutral way to compare their estimator with published ones.
+**Lead number:** "From 0 to 20 ms of actuation latency, our implementations of six published methods lose 4.0–6.7° of trough-phase accuracy, about 0.2–0.34° per millisecond on average (trigger rates not matched)." What phase error matters for their protocol is `[UNVERIFIED — NEEDS DATA: sourced tolerance for alpha/mu-triggered TMS]`; do not state one.
+**Ask:** one recorded session with their measured end-to-end latency. A run at a latency other than 0, 10 or 20 ms is a new, descriptive cell (every method was tuned at 10 ms).
+**Do not claim:** anything about TMS-evoked responses, closed-loop performance or clinical effect.
 **Draft message (≈110 words):**
-> [Loss sentence.] The finding we think matters to you is the latency cost: from 0 to 20 ms, six published methods lose 4.0–6.7° of trough-phase accuracy on the same data. [Offer.] If you tell us your end-to-end latency, we'll score at that latency. [Limit.] Registration: osf.io/4r79m (erratum submitted 2026-11-30, pending OSF approval). Would a 20-minute call be useful?
+> [Loss sentence.] The part we think matters to you is latency: from 0 to 20 ms, our implementations of six published methods lose 4.0–6.7° of trough-phase accuracy on the same data, about 0.2–0.34° per millisecond. [Offer.] If you share a recording and your end-to-end latency, the run would include that latency as a new, descriptive cell. [Limit.] Would a 20-minute call be useful?
 
-## Brief 2 — EEG/BCI front-end chip applications engineering
-**Fit hypothesis** `[UNVERIFIED — NEEDS DATA]`: applications engineers asked "can your part do phase-locked stimulation?" need a reference algorithm and a test bench, not a claim.
-**Lead:** the reference kernel is deterministic, integer-only C11 with no heap in the kernel, bit-identical across C, Python and WebAssembly; 4,736 B of state and run-time configuration per channel (host build). Pair this with the ranking: it is a reference, not the most accurate method.
-**Ask:** a recorded session from their evaluation board, or their reference firmware's trigger output, to score on the harness.
-**Do not claim:** microcontroller timing, cycle counts, power or "MCU-ready". The only timing is host: 0.54 µs median per sample on a MacBook Air M2.
-**Draft message:**
-> [Loss sentence.] We also wrote a deterministic integer-only C11 reference kernel, bit-identical across C, Python and WebAssembly, with 4.7 kB of per-channel state and configuration. We haven't measured it on a microcontroller. [Offer.] A recording from your evaluation board would let us report how the published methods do on your front end. [Limit.]
-
-## Brief 3 — The c-ecHT authors
-**Fit hypothesis:** their method placed 2nd of 7 (27.10°, within 0.14° of the leader) on an independent, pre-registered held-out test that used their official code at a pinned commit. This is a fact from our results, not a guess; the `[UNVERIFIED]` part is only whether they want a collaboration.
-**Ask:** (a) review our use of their code (pinned commit, tuning grid, the edge-of-grid settings); (b) co-design the MPI-LEMON addendum as a new, separately registered OSF question.
+### Brief 2 — The c-ecHT authors
+**Fit:** their method, run from their repository at a pinned commit, was statistically indistinguishable from the top-ranked method on a pre-registered held-out test and clearly ahead of ours. This is a fact from our results; only their interest in collaborating is `[UNVERIFIED]`.
+**Ask:** (a) check how we ran their code: pinned commit, tuning grid, and the settings it chose (on a grid edge); (b) co-design the MPI-LEMON addendum as a separately registered OSF question.
 **Do not claim:** that our result validates or refutes their paper; ours is a different dataset, latency model and gate.
 **Draft message:**
-> [Loss sentence.] Your c-ecHT, run from your repository at a pinned commit, came 2nd of 7, 0.14° behind a Burg-AR reimplementation and 4.2° ahead of ours. Before we cite it, we'd like you to check how we ran your code: the tuning grid and the settings it chose are in our frozen configuration. We'd also welcome your input on a second-dataset addendum, registered separately. [Limit.]
+> [Loss sentence.] Your c-ecHT, run from your repository at a pinned commit, was statistically indistinguishable from the top-ranked method (paired Hodges–Lehmann difference 0.02° in c-ecHT's favour, 95% interval 0.43° in its favour to 0.47° against; ranks are by mean and descriptive) and 4.2° ahead of ours by the same paired estimate. Before we cite it, we'd value your check of how we ran your code: the grid and chosen settings are in our frozen configuration. We'd also welcome your input on a second-dataset addendum, registered separately. [Limit.]
 
-## Brief 4 — Sleep-onset neurotechnology teams (send last)
-**Fit hypothesis** `[UNVERIFIED — NEEDS DATA]`: teams that time stimulation to brain rhythms may want a neutral bench, but **our data are awake, so this result says nothing about their use case.**
-**Ask:** only an offer to run the harness on a recording they supply; nothing about our accuracy transfers.
-**Rule:** the word "sleep" appears only in the limitation line. Send only after Briefs 1–3, and only if the founder confirms a named target.
-**Draft message:**
-> [Loss sentence.] [Offer.] Our data are awake, eyes-closed resting EEG, so none of our numbers transfer to drowsiness or sleep; we have not tested that. If a recording of yours would be useful to score, we'd run it the same way. [Limit.]
+---
+
+## Parked briefs (VC juror: four audiences dilute the wedge; send only if the founder reopens them)
+
+### Parked A — EEG/BCI front-end chip applications engineering
+**Fit hypothesis** `[UNVERIFIED — NEEDS DATA]`: applications engineers asked about phase-locked stimulation need a reference algorithm and a test bench, not a claim. Weak while the kernel ranks 5th and has no microcontroller measurement.
+**What must be in any message to this audience:**
+- Kernel output is bit-exact across C, Python and WebAssembly; **execution time is not characterised and is data-dependent** (DCD early exit; a per-AR-step 64-bit divide in `src/kernel/pl_ar.c` and a per-fire-candidate 64-bit divide in `src/kernel/pl_gate.c`, both variable-time library calls on Cortex-M).
+- C11 plus the GCC/Clang `__builtin_clz*` extensions; int64 arithmetic throughout; operation counts are estimates, not reconciled.
+- Memory, arm64 host `sizeof`: 2,560 B `pl_state_t` (includes an 8 B pointer) + 2,176 B `pl_config_t` (2,048 B of it constant tables that could be shared or held in flash) + 52 B per gate + 128 B stack; 32-bit target not measured. Host timing (M2): 0.54 µs median, 0.79 µs p99, 56 µs worst observed per sample.
+- **Input contract for a recording:** at least 500 samples/s, at most 24-bit samples with the LSB stated in µV, an occipital channel plus mastoid or temporal references, eyes-closed rest. Other rates need resampling, which is outside the frozen protocol and makes the result descriptive only.
+
+### Parked B — Sleep-onset neurotechnology teams
+**Fit hypothesis** `[UNVERIFIED — NEEDS DATA]`. None of our numbers transfer: the data are awake. The only offer is the bench itself on a recording they supply, with the standard Limit sentence carrying the caveat.
 
 ---
 
 ## Open decisions for the founder
-- **G5-1 What data a submitted method is scored on.** The 40-subject held-out set is spent. Options:
-  - **(a) Their own recording**, scored with the same offline ground truth. Descriptive only; the data stay theirs.
-  - **(b) The 20 public development subjects.** Descriptive only, and not held out: they could tune on them.
-  - **(c) The MPI-LEMON addendum** as fresh held-out data under the same frozen protocol. This is the only route to a new confirmatory comparison; it needs a new OSF registration and the loader that does not exist yet.
-  - Orchestrator recommendation: offer (a) and (b) now, clearly labelled descriptive, and (c) as the confirmatory route.
-- **G5-2 Data-handling terms** for received recordings and code (licence, de-identification, retention, who can see the report). `[UNVERIFIED — NEEDS DATA]`. Nothing should be accepted before these exist.
-- **G5-3 Named targets and contact line.** The founder supplies them; the orchestrator does not search for or contact anyone.
+- **G5-1 What a submitted method is scored on.** The 40-subject held-out set is spent, and every dataset in play (ds004148, MPI-LEMON) is public, so an outside author could have developed on it.
+  - (a) Their own recording, scored with the same offline ground truth. Descriptive. The protocol uses a calibration session and a separate scoring session per subject; a single-session variant must be defined.
+  - (b) The 20 development subjects. Descriptive; the submitter must be held to the same development-only tuning.
+  - (c) A confirmatory comparison needs the outside method registered and frozen **before** the evaluation subjects are named, or data the submitter cannot access.
+  - Recommendation: offer (a) now, labelled descriptive; (c) only with a new registration.
+- **G5-2 Data-handling terms** for received recordings and code (licence, de-identification, retention, who sees the report). `[UNVERIFIED — NEEDS DATA]`. Accept nothing before these exist.
+- **G5-3 Named targets and a contact line.** The founder supplies them; the orchestrator does not search for or contact anyone.
+- **G5-4 Build an intake path before outreach.** Today every method, the dataset, the montage and the latencies are hard-coded (`benchmarks/run_confirm.py`, `src/py/phaselock/pipeline.py`, `src/py/phaselock/data.py`). A third-party method would enter as a causal phase estimator (phase, amplitude, frequency per sample), not as fire decisions, so it goes through the shared gate. A local "run it yourself" mode would spare vendors from sending proprietary code.
+- **G5-5 Publication of submitted results.** "Yours to publish or not" lets losses disappear. Options: publish aggregate counts of runs and outcomes, or state the file-drawer risk in every report.
+- **G5-6 Success criterion and stop rule** for outreach, e.g. one c-ecHT author reply or one recording received within an agreed number of weeks, otherwise reposition.
