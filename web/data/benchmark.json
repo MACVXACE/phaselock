@@ -23,10 +23,35 @@
  "data_class": "BENCHMARK",
  "dataset": "ds004148 v1.0.1",
  "derived": {
+  "amp_gate_vs_random_deg": 8.173957226834638,
   "gating_gain_deg_max": 8.496706563089603,
   "gating_gain_deg_min": 5.531447649252417,
+  "gating_yield_ratio_max": 0.5950045810231577,
+  "gating_yield_ratio_min": 0.5334488230019767,
+  "jitter_cost_10ms_deg_max": 2.0369933075290554,
+  "jitter_cost_10ms_deg_min": 1.14744939038156,
+  "jitter_cost_methods": [
+   "PHASELOCK",
+   "c-ecHT",
+   "ecHT",
+   "phastimate-AR",
+   "Fourier",
+   "ETP",
+   "Burg-AR"
+  ],
   "latency_cost_0_to_20ms_deg_max": 6.734187675057022,
-  "latency_cost_0_to_20ms_deg_min": 0.3291375123968976,
+  "latency_cost_0_to_20ms_deg_min": 3.979257231595483,
+  "latency_cost_methods": [
+   "c-ecHT",
+   "ecHT",
+   "phastimate-AR",
+   "Fourier",
+   "ETP",
+   "Burg-AR"
+  ],
+  "matched_yield": 0.3430524127142897,
+  "oracle_headroom_deg": 6.0278268588734605,
+  "phaselock_err_0ms_minus_10ms_deg": 2.190532347157948,
   "top3_spread_deg": 2.0968685863564147
  },
  "gating": {
@@ -72,6 +97,44 @@
    "yield_all_open": 0.6448313385897368,
    "yield_shared": 0.3606945831764964
   }
+ },
+ "grid_edge": {
+  "Burg-AR": [
+   "order",
+   "context_s",
+   "half_bw"
+  ],
+  "ETP": [],
+  "Fourier": [
+   "window_s"
+  ],
+  "PHASELOCK": [
+   "L",
+   "P",
+   "D",
+   "half_bw"
+  ],
+  "c-ecHT": [
+   "half_bw",
+   "filt_order",
+   "window_s"
+  ],
+  "ecHT": [
+   "half_bw",
+   "filt_order",
+   "window_s"
+  ],
+  "phastimate-AR": [
+   "window",
+   "ar_order"
+  ]
+ },
+ "h1b_yield": {
+  "channel": "forehead",
+  "n_subjects": 40,
+  "own": 0.23076014875967923,
+  "session": "S3",
+  "shared": 0.30604910678059477
  },
  "hypotheses": {
   "H1a": {
@@ -914,6 +977,7 @@
    "summary": "benchmarks/results/20261129T193734Z_bf4a88f_80db4f10_test_confirm/always_reported.json"
   }
  },
+ "replay_subject": "sub-36",
  "replay_subject_choice": {
   "chosen_d_deg": -4.250886254448744,
   "chosen_rank_1based": 20,
@@ -925,6 +989,57 @@
    "subject": "sub-13"
   },
   "rule": "d_i = err(c-ecHT) - err(PHASELOCK) in degrees (H1a paired difference, primary channel, primary cell, S3). Sort ascending by (d_i, subject id). n = 40 has two middle values (1-based ranks 20 and 21); rank 20 is chosen."
+ },
+ "replay_subject_rows": {
+  "Burg-AR": {
+   "bias_deg": 4.491232886961734,
+   "mean_abs_deg": 33.96000323688747,
+   "n": 542,
+   "n_fired": 542,
+   "sd_deg": 45.033055931590596
+  },
+  "ETP": {
+   "bias_deg": -15.799901855477085,
+   "mean_abs_deg": 43.284546466322865,
+   "n": 720,
+   "n_fired": 720,
+   "sd_deg": 52.956017953391566
+  },
+  "Fourier": {
+   "bias_deg": 5.2713690769253745,
+   "mean_abs_deg": 52.12715621411827,
+   "n": 305,
+   "n_fired": 305,
+   "sd_deg": 65.72880732093897
+  },
+  "PHASELOCK": {
+   "bias_deg": -2.00097194674995,
+   "mean_abs_deg": 36.923218855287445,
+   "n": 480,
+   "n_fired": 480,
+   "sd_deg": 47.6888524195111
+  },
+  "c-ecHT": {
+   "bias_deg": 1.0546865854667071,
+   "mean_abs_deg": 32.6723326008387,
+   "n": 628,
+   "n_fired": 628,
+   "sd_deg": 43.71598942250881
+  },
+  "ecHT": {
+   "bias_deg": 9.325284474268623,
+   "mean_abs_deg": 36.05716375724404,
+   "n": 540,
+   "n_fired": 540,
+   "sd_deg": 46.55935637446979
+  },
+  "phastimate-AR": {
+   "bias_deg": 1.0756109633657163,
+   "mean_abs_deg": 36.248030614144426,
+   "n": 534,
+   "n_fired": 534,
+   "sd_deg": 47.370203252931546
+  }
  },
  "session": "S3",
  "sigmas_ms": [

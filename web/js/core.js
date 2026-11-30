@@ -5,6 +5,9 @@
 export const OUT_BYTES = 20;          // sizeof(pl_out_t)
 export const GATE_BYTES = 52;         // sizeof(pl_gate_t); checked against ctypes in the parity test
 export const FIRE = 1, ABS_WARMUP = 2, ABS_GATE = 4, ABS_FREQ = 8, ABS_FCAST = 16, ABS_REFRACTORY = 32, ABS_NOCROSS = 64, SAT = 128;
+// Byte offsets into pl_gate_t / pl_out_t as written or read by this file; tests/web/layout.test.mjs checks them against offsetof() in C.
+export const GATE_OFF = { mode: 0, phi_target: 4, refractory_frac_q8: 6, dphi_min_q8: 8, dphi_max_q8: 12, theta_tol: 36, aci_alpha_q16: 40 };
+export const OUT_OFF = { flags: 0, phase_act: 2, amp_q15: 8, dphi_q8: 12 };
 export const OFFSET_BIT = 128;        // packed gate byte: low 7 bits = pl_gate_step flags, bit 7 = fire_offset (0 or 1)
 export const CHECKPOINT_EVERY = 500;  // samples = 1 s at 500 Hz
 const BLOCK = 5;                      // 10 ms at 500 Hz
@@ -61,13 +64,13 @@ export class Replayer {
     const { M, man } = this;
     M.HEAPU8.fill(0, p, p + GATE_BYTES);
     const dv = new DataView(M.HEAPU8.buffer);
-    dv.setInt32(p + 0, 1, true);                          // PL_GATE_SHARED (the open lane uses an all-ones mask in the same mode)
-    dv.setUint16(p + 4, man.phi_target, true);
-    dv.setUint16(p + 6, man.refractory_frac_q8, true);
-    dv.setInt32(p + 8, man.dphi_min_q8, true);
-    dv.setInt32(p + 12, man.dphi_max_q8, true);
-    dv.setUint16(p + 36, 65535, true);                    // theta_tol, as gate_c.CGate defaults (unused in shared mode)
-    dv.setUint16(p + 40, 6554, true);                     // aci_alpha_q16 default
+    dv.setInt32(p + GATE_OFF.mode, 1, true);              // PL_GATE_SHARED (the open lane uses an all-ones mask in the same mode)
+    dv.setUint16(p + GATE_OFF.phi_target, man.phi_target, true);
+    dv.setUint16(p + GATE_OFF.refractory_frac_q8, man.refractory_frac_q8, true);
+    dv.setInt32(p + GATE_OFF.dphi_min_q8, man.dphi_min_q8, true);
+    dv.setInt32(p + GATE_OFF.dphi_max_q8, man.dphi_max_q8, true);
+    dv.setUint16(p + GATE_OFF.theta_tol, 65535, true);    // theta_tol, as gate_c.CGate defaults (unused in shared mode)
+    dv.setUint16(p + GATE_OFF.aci_alpha_q16, 6554, true); // aci_alpha_q16 default
     this.M._pl_gate_init(p);
   }
 
@@ -107,8 +110,8 @@ export class Replayer {
       const dv = new DataView(M.HEAPU8.buffer);
       for (let j = 0; j < nb; j++) {
         const i = L.pos + j, o = this.pOut + j * OUT_BYTES;
-        const flags = dv.getUint16(o, true), dphi = dv.getInt32(o + 12, true), phase = dv.getUint16(o + 2, true);
-        L.kflags[i] = flags; L.phase[i] = phase; L.amp[i] = dv.getInt32(o + 8, true); L.dphi[i] = dphi;
+        const flags = dv.getUint16(o + OUT_OFF.flags, true), dphi = dv.getInt32(o + OUT_OFF.dphi_q8, true), phase = dv.getUint16(o + OUT_OFF.phase_act, true);
+        L.kflags[i] = flags; L.phase[i] = phase; L.amp[i] = dv.getInt32(o + OUT_OFF.amp_q15, true); L.dphi[i] = dphi;
         const dq = (flags & (ABS_WARMUP | ABS_FCAST)) === 0 ? dphi : 0;   // pipeline.make_stream: invalid -> dphi = 0
         L.gshared[i] = this.gateStep(L.gates[0], phase, dq, mask[i]);
         L.gopen[i] = this.gateStep(L.gates[1], phase, dq, 1);

@@ -53,17 +53,20 @@ test("a sigma without a benchmark cell renders dashes, not numbers", () => {
 });
 
 test("H1a / H1b lines use the corrected bounds and state the sign in words", () => {
-  const a = plainText(h1Line("H1a", bench.hypotheses.H1a)), b = plainText(h1Line("H1b", bench.hypotheses.H1b));
+  const a = plainText(h1Line("H1a", bench.hypotheses.H1a)), b = plainText(h1Line("H1b", bench.hypotheses.H1b, bench.h1b_yield));
   for (const k of ["H1a", "H1b"]) {
     for (const f of ["hl", "lcb", "ucb", "n_positive", "flag"]) assert.equal(bench.hypotheses[k][f], hc[k][f], `${k}.${f}`);
   }
   assert.match(a, /^H1a LOSS PHASELOCK 4\.2° worse than c-ecHT \(HL estimate;/);
-  assert.match(a, /97\.5% bounds 3\.5° to 5\.0° worse/);
+  assert.match(a, /95% interval \(one-sided 97\.5% bounds\) 3\.5° to 5\.0° worse/);
   assert.match(a, /PHASELOCK better on 1 of 40 subjects/);
   assert.ok(!/ better than/.test(a));
+  assert.ok(!/\b97\.5% bounds [0-9]/.test(a + b), "an interval is never called plain 97.5% bounds");
   assert.match(b, /^H1b LOSS /);
   assert.match(b, /1\.2 pp worse than the shared amplitude gate/);
-  assert.match(b, /97\.5% bounds 0\.4 pp to 2\.1 pp worse/);
+  assert.match(b, /95% interval \(one-sided 97\.5% bounds\) 0\.4 pp to 2\.1 pp worse/);
+  assert.match(b, /\(forehead proxy channel, matched S1 trigger count\)/);
+  assert.match(b, new RegExp(`S3 yield, own gate ${bench.h1b_yield.own.toFixed(3)} vs shared gate ${bench.h1b_yield.shared.toFixed(3)}`));
   assert.match(b, /Own gate better on 10 of 40 subjects/);
   assert.ok(!/[-−]\d/.test(a + b), "no bare signed numbers");
 });

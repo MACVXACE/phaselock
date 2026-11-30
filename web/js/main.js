@@ -1,10 +1,10 @@
 // Workbench UI. BENCHMARK panels read data/benchmark.json; LIVE REPLAY panels are fed by the WASM kernel in worker.js.
 // Same-origin files only. No mock data: if a file is missing the page says so and shows nothing in its place.
-import { SRC, DASH, fmt, num, rankRows, phaselockRank, leaderboardBody, h1Line, provenanceFooter, footnotes,
-  gatingSvg, gatingTable, subjectTable, pairedStrip } from "./report.js";
+import { SRC, DASH, fmt, num, rankRows, phaselockRank, leaderboardBody, h1Line, provenanceFooter, footnotes, latencyLine,
+  gatingSvg, gatingNotes, gatingTable, subjectTable, pairedStrip } from "./report.js";
 import { sliceReplay, ABS_WARMUP, SAT } from "./core.js";
 import { Scope, Raster, rosePath, roseOutline, reasonText } from "./draw.js";
-import { RoseAcc } from "./circ.js";
+import { RoseAcc, MIN_N } from "./circ.js";
 
 // ---- instrumentation for the QA harness: fps, frames, samples processed, console errors ----
 const stats = { fps: 0, fpsMin: null, frames: 0, samples: 0, consoleErrors: 0, longFrames: 0, frameMsMax: 0, ready: false, cursor: 0,
@@ -18,6 +18,7 @@ window.__plStats = stats;
 }
 
 const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const params = new URLSearchParams(location.search);
 const AUTOPLAY = params.get("autoplay") === "1";
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -32,6 +33,10 @@ async function getJson(path) {
 
 const S = { dAct: 10, sigma: 0, gate: "shared", baseIdx: 0, playing: false, speed: 1, cursor: 0, head: { head: 0, t: 0 }, ready: false };
 const SPEEDS = [1, 4, 8];
+// Autoplay starts where scoring starts (valid_start) plus a pre-roll: triggers are scored from valid_start, so at valid_start itself the
+// rose has n = 0 until a trigger is scored (measured about 1 s or more). 20 s in, both lanes hold n >= 20 (MIN_N) from the opening frame.
+const AUTOPLAY_PREROLL_S = 20;
+const autoStart = () => Math.min(man.valid_start + AUTOPLAY_PREROLL_S * man.fs, man.valid_end - 1);
 let bench, man, data, build, worker, scope, raster;
 const lanes = {};                    // d -> main-thread copies of the worker's per-sample outputs
 const roseAcc = { pl: new RoseAcc(), bl: new RoseAcc() };
@@ -75,15 +80,16 @@ function renderHeader() {
   const src = SRC.replay;
   $("hdr-replay").innerHTML = `${bench.dataset.split(" ")[0]} &middot; ${man.subject} &middot; ${man.session} &middot; Oz &minus; mean(TP9, TP10)`;
   const k = build && build.wasm_sha256 ? build.wasm_sha256.slice(0, 8) : DASH;
-  const g = build ? build.git_sha.slice(0, 7) : DASH;
+  const g = build && build.src_kernel_sha256 ? build.src_kernel_sha256.slice(0, 8) : DASH;
   const P = bench.provenance;
-  $("hdr-prov").innerHTML = `fs ${num("fs_hz", src, String(man.fs))} Hz &middot; kernel wasm ${num("kernel_wasm_sha", "data/build.json", k)} ` +
-    `git ${num("kernel_git_sha", "data/build.json", g)}${build && build.src_kernel_dirty ? " (src/kernel modified)" : ""} &middot; ` +
-    `OSF ${num("osf_id", SRC.provenance, P.osf_id)} &middot; benchmark run ${num("run_id", SRC.provenance, P.confirm_run_id)} &middot; HOST timing`;
+  $("hdr-prov").innerHTML = `fs ${num("fs_hz", src, String(man.fs))} Hz &middot; kernel sha256 wasm ${num("kernel_wasm_sha", "data/build.json", k)} ` +
+    `src ${num("kernel_src_sha", "data/build.json", g)}${build && build.src_kernel_dirty ? " (src/kernel modified)" : ""} &middot; ` +
+    `OSF ${num("osf_id", SRC.provenance, P.osf_id)} &middot; run ${num("run_id", SRC.provenance, P.confirm_run_id)} &middot; HOST timing`;
   $("scope-sub").textContent = `${man.subject} · ${man.session}`;
   $("lb-class").innerHTML = `BENCHMARK &middot; held-out &middot; ${num("n_subjects", SRC.provenance, String(bench.n_subjects))} subjects`;
   $("gate-class").textContent = "BENCHMARK";
-  $("scope-note").textContent = "Raw EEG as fed to the kernel. PL trace: reconstructed from kernel amplitude and phase; dotted: extrapolation at the tracked frequency.";
+  $("scope-note").textContent = "Raw EEG as fed to the kernel. PL trace: reconstructed from kernel amplitude and phase. Dotted: a sinusoid at the tracked frequency, not the AR forecast.";
+  $("rose-note").textContent = `${man.subject} only. 0\u00B0 = trough. Grey: n < ${MIN_N}. Row = per_subject.csv at 10 ms, shared gate.`;
 }
 
 function renderLeaderboard() {
@@ -92,9 +98,10 @@ function renderLeaderboard() {
   const rank = phaselockRank(bench, S.dAct, S.sigma);
   $("hl-rank").textContent = rank === null ? DASH : String(rank);
   $("hl-of").textContent = String(bench.methods.length);
-  $("hl-label").textContent = rows ? `PHASELOCK rank at D_act ${S.dAct} ms, σ ${S.sigma} ms` : `no benchmark cell at D_act ${S.dAct} ms, σ ${S.sigma} ms`;
+  $("hl-label").textContent = rows ? `rank at D_act ${S.dAct} ms, σ ${S.sigma} ms` : `no benchmark cell at D_act ${S.dAct} ms, σ ${S.sigma} ms`;
+  $("lat-line").innerHTML = latencyLine(bench);
   $("h1a").innerHTML = h1Line("H1a", bench.hypotheses.H1a);
-  $("h1b").innerHTML = h1Line("H1b", bench.hypotheses.H1b);
+  $("h1b").innerHTML = h1Line("H1b", bench.hypotheses.H1b, bench.h1b_yield);
   $("lb-notes").innerHTML = footnotes(bench).map((t) => `<li>${t}</li>`).join("");
   $("lb-foot").innerHTML = provenanceFooter(bench);
   document.querySelectorAll("#dact-seg button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.d) === S.dAct)));
@@ -106,7 +113,9 @@ function renderLeaderboard() {
 
 function renderGating() {
   const w = Math.max(200, Math.floor($("gate-svg").clientWidth || 280));
-  $("gate-svg").innerHTML = gatingSvg(bench, w, window.matchMedia("(max-height: 760px)").matches ? 150 : 168);
+  const proj = window.matchMedia("(max-height: 760px)").matches;
+  $("gate-svg").innerHTML = gatingSvg(bench, w, proj ? 176 : 152, proj ? 14 : 12);
+  $("gate-notes").innerHTML = gatingNotes(bench);
 }
 
 function renderBar() {
@@ -141,7 +150,7 @@ function setLatency(d) {
 }
 function stepLatency(dir) { const i = man.d_acts_ms.indexOf(S.dAct) + dir; if (i >= 0 && i < man.d_acts_ms.length) setLatency(man.d_acts_ms[i]); }
 function setSigma(dir) {
-  const grid = [0, 1, 3], i = Math.max(0, Math.min(2, grid.indexOf(S.sigma) + dir));
+  const grid = bench.sigmas_ms, i = Math.max(0, Math.min(grid.length - 1, grid.indexOf(S.sigma) + dir));   // only the sigma cells the benchmark has
   S.sigma = grid[i]; renderLeaderboard(); renderBar();
 }
 function play(on) {
@@ -155,7 +164,10 @@ function seek(sample) {
   S.head = { head: S.cursor, t: performance.now() };
   worker.postMessage({ type: "seek", sample: S.cursor });
 }
-function restart() { S.cursor = 0; S.head = { head: 0, t: performance.now() }; roseKey = ""; worker.postMessage({ type: "restart" }); announce("Restarted."); }
+function restart() {
+  S.cursor = 0; S.head = { head: 0, t: performance.now() }; roseKey = ""; worker.postMessage({ type: "restart" }); announce("Restarted.");
+  if (AUTOPLAY) seek(autoStart());     // the demo loop restarts where scoring has begun, so the rose never sits at n = 0
+}
 function cycleBaseline() { S.baseIdx = (S.baseIdx + 1) % man.baselines.length; roseKey = ""; renderBar(); if (!$("data-view").hidden) renderDataView(); announce(`Baseline lane: ${baseline()}.`); }
 function toggleGate() { S.gate = S.gate === "shared" ? "open" : "shared"; roseKey = ""; renderBar(); announce(`Gate ${S.gate === "shared" ? "shared" : "off"}, applied to every lane.`); }
 function cycleSpeed() { S.speed = SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % SPEEDS.length]; stats.speed = S.speed; S.head = { head: S.cursor, t: performance.now() }; worker.postMessage({ type: "speed", speed: S.speed }); renderBar(); }
@@ -247,10 +259,21 @@ function updateRose(now) {
     el.setAttribute("d", `M${(r * Math.sin(a0)).toFixed(1)} ${(-r * Math.cos(a0)).toFixed(1)}A${r} ${r} 0 ${large} 1 ${(r * Math.sin(a1)).toFixed(1)} ${(-r * Math.cos(a1)).toFixed(1)}`);
   };
   tick("rose-pl-med", sp, R); tick("rose-bl-med", sb, R); arc("rose-pl-sd", sp, R + 6); arc("rose-bl-sd", sb, R + 10);
-  const row = (name, st, tag) => `<dt>${name}</dt><dd>n ${num(`rose_${tag}_n`, src, String(st.n))}<br>` +
-    `bias ${num(`rose_${tag}_bias`, src, fmt(st.bias, 1))}&deg; SD ${num(`rose_${tag}_sd`, src, fmt(st.sd, 1))}&deg;</dd>`;
-  $("rose-stats").innerHTML = row("PL (solid)", sp, "pl") + row(`${baseline()} (dashed)`, sb, "bl");
-  $("rose").setAttribute("aria-label", `Phase rose of trigger phase error at the trough, live replay of ${man.subject}. PL: ${sp.n} triggers, bias ${fmt(sp.bias, 1)} degrees, SD ${fmt(sp.sd, 1)} degrees. ${baseline()}: ${sb.n} triggers, bias ${fmt(sb.bias, 1)} degrees, SD ${fmt(sb.sd, 1)} degrees.`);
+  const hr = bench.replay_subject_rows || {}, HS = SRC.subjectRows, cols = [["pl", "PL (solid)", sp, hr.PHASELOCK], ["bl", `${baseline()} (dashed)`, sb, hr[baseline()]]];
+  const cell = (c, f) => { const dim = c[2].n < MIN_N ? ' class="dim"' : ""; return `<td${dim}>${f(c)}</td>`; };
+  const live = (key, v, d) => (c) => num(`rose_${c[0]}_${key}`, src, fmt(v(c[2]), d));
+  const held = (key, f) => (c) => c[3] ? num(`rose_${c[0]}_row_${key}`, HS, f(c[3])) : DASH;
+  const line = (label, f, isLive) => `<tr><th scope="row">${label}</th>${cols.map((c) => (isLive ? cell(c, f) : `<td>${f(c)}</td>`)).join("")}</tr>`;
+  $("rose-stats").innerHTML = `<table class="rose-table"><caption class="visually-hidden">Live replay statistics beside the held-out row of this subject</caption>` +
+    `<thead><tr><th scope="col"></th>${cols.map((c) => `<th scope="col">${esc(c[1])}</th>`).join("")}</tr></thead><tbody>` +
+    line("live n", (c) => `${num(`rose_${c[0]}_n`, src, String(c[2].n))}${c[2].n < MIN_N ? ` (&lt;${MIN_N})` : ""}`, true) +
+    line("|err| &deg;", live("abs", (st) => st.meanAbs, 1), true) +
+    line("bias &deg;", live("bias", (st) => st.bias, 1), true) +
+    line("SD &deg;", live("sd", (st) => st.sd, 1), true) +
+    line("row |err| &deg;", held("abs", (r) => fmt(r.mean_abs_deg, 1)), false) +
+    line("row n", held("n", (r) => String(r.n_fired)), false) + `</tbody></table>`;
+  const sum = (name, st) => `${name}: ${st.n} triggers, mean absolute error ${fmt(st.meanAbs, 1)} degrees, bias ${fmt(st.bias, 1)} degrees, SD ${fmt(st.sd, 1)} degrees${st.n < MIN_N ? ", fewer than 20 triggers" : ""}`;
+  $("rose").setAttribute("aria-label", `Phase rose of trigger phase error at the trough, live replay of ${man.subject}. ${sum("PL", sp)}. ${sum(baseline(), sb)}.`);
 }
 
 function frame(now) {
@@ -313,7 +336,7 @@ async function boot() {
       const m = e.data;
       if (m.type === "chunk") onChunk(m);
       else if (m.type === "head") { S.head = S.playing ? { head: m.head, t: performance.now() } : S.head; stats.samples = m.processed; }
-      else if (m.type === "ready") { S.ready = true; stats.ready = true; worker.postMessage({ type: "latency", d: S.dAct }); if (AUTOPLAY) { S.speed = Number(params.get("speed")) || 1; stats.speed = S.speed; worker.postMessage({ type: "speed", speed: S.speed }); play(true); } renderBar(); }
+      else if (m.type === "ready") { S.ready = true; stats.ready = true; worker.postMessage({ type: "latency", d: S.dAct }); if (AUTOPLAY) { S.speed = Number(params.get("speed")) || 1; stats.speed = S.speed; worker.postMessage({ type: "speed", speed: S.speed }); seek(autoStart()); play(true); } renderBar(); }
       else if (m.type === "ended") { if (AUTOPLAY) { restart(); play(true); } else { S.playing = false; stats.playing = false; renderBar(); } }
     };
     const copy = buf.slice(0);
