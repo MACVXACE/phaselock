@@ -252,3 +252,9 @@ The held-out run lost H1a and H1b (`docs/EXTERNAL_AUDIT_GATE_3.md`). Per the jur
 - Rose: mean |error|, held-out row values, grey below n = 20, autoplay pre-roll.
 - CMP segment relabelled as the one-sample scoring convention; method-neutral title; OURS tag; kernel hashes instead of a git SHA.
 - Layout: the rose and gating panels moved to a full-width bottom row so no required text is clipped at 1440 × 900. At 1280 × 720 the 14 px text does not fit one screen, so the main area scrolls (no clipping).
+
+## 11. v0.3.2 changes (Gate 4 founder decisions and design QA, 2026-11-30)
+- IBM Plex Sans and Mono 400/500/600 are bundled (`web/fonts/`, SIL OFL 1.1); the fallback stack stays as the second choice (W4-5).
+- §8.3: the live time counter has a fixed 7-character width, so its label does not move when a digit is added.
+- §8.9 polish: the provenance footer is never overlapped (the main area scrolls instead below about 900 px of height); σ and method names keep their case under uppercase labels; gating bracket labels fit; rose rows read "live … so far" and "held-out …" (`docs/gate4/qa/QA_LOG.md`).
+

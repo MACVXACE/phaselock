@@ -5,7 +5,7 @@
 | 1 | 2026-11-29 | `docs/EXTERNAL_AUDIT_GATE_1.md`, `docs/gate1/CANDIDATES.md`, `.claude/agents/`, `CLAUDE.md` | A: COND ×3 · B: REJECT ×3 · C: REJECT ×3 | **APPROVED** 2026-11-29 (commit ad46726) | PHASELOCK, alpha, sleep onset. No MCU board. v1.0 by 2026-12-10. Losing outcome pre-registered. |
 | 2 | 2026-11-29 | `SPEC.md` v0.3, `DESIGN.md` v0.2, `docs/EXTERNAL_AUDIT_GATE_2.md`, `docs/gate2/analysis/`, `docs/OSF_PREREGISTRATION.md` | Jury reviewed v0.1: COND / COND / COND (32 / 29 / 30) | **APPROVED** 2026-11-29 | H1a/H1b at α = 0.025 each. Burg-AR promoted to v1.0. ANPHY excluded (awake-only limitation). Founder waived the jury re-review of v0.2. OSF filing pending (founder). |
 | 3 | 2026-11-30 | `docs/EXTERNAL_AUDIT_GATE_3.md`, `src/kernel/`, `src/py/phaselock/`, `benchmarks/`, `tests/`, test run `20261129T193734Z_bf4a88f_80db4f10_test_confirm` | COND / COND / COND (25 / 27 / 20) | **APPROVED with conditions** 2026-11-30; Gate 4 approved | OSF 4r79m. H1a LOSS, H1b LOSS (single held-out run, 40 subjects). Fix list §5 of the audit; founder decisions W-1…W-5 open. |
-| 4 | 2026-11-30 | `docs/EXTERNAL_AUDIT_GATE_4.md`, `web/`, `DESIGN.md` v0.3.1, `README.md`, `docs/OSF_ERRATUM_1.md` (draft) | COND / COND / COND (26 / 27 / 25) | **PENDING** | Benchmark-first workbench; jury fix pass applied (`0a9c3ba`), not re-reviewed. Founder items W4-1…W4-5 open. |
+| 4 | 2026-11-30 | `docs/EXTERNAL_AUDIT_GATE_4.md`, `web/`, `DESIGN.md` v0.3.1, `README.md`, `docs/OSF_ERRATUM_1.md` (draft) | COND / COND / COND (26 / 27 / 25) | **APPROVED** 2026-11-30; Gate 5 approved | Benchmark-first workbench; jury fix pass applied (`0a9c3ba`), not re-reviewed (founder accepted). W4-1…W4-5 resolved (entry below). |
 
 ## Deviations / errata
 - 2026-11-29: CANDIDATES.md §2A confused P (forgetting exponent) with L (taps) in the compute sketch. Erratum added after jury review. Scores left as the jury gave them.
@@ -43,3 +43,11 @@
   - SPEC §9.4 still contains "calibrated abstention" (registered text, unchanged); the phrase is removed from demo, README and pitch per W-4.
   - Orchestrator QA fixes: 2 s scope sweep, label backing, `web/data` un-ignored and committed.
 - 2026-11-30 erratum (process): commit cf9af33's message claimed these two GATE_LOG entries, but a failed `grep -c` in the same shell `&&` chain skipped the append. Found by Reviewer #2 at Gate 4; restored here.
+- 2026-11-30 (G4 sign-off): Founder decisions on `docs/EXTERNAL_AUDIT_GATE_4.md` §3.2:
+  - **W4-1 OSF erratum: SUBMITTED.** The founder submitted `docs/OSF_ERRATUM_1.md` (E1–E4) as a transparent registration update on osf.io/4r79m, by hand in their own browser, on 2026-11-30. Status: **pending OSF approval**. Update link as given by the founder: https://osf.io/4r79m/overview (the registration page; OSF did not give a separate update URL to record). The orchestrator prepared the justification text but did not see or submit the form. Until OSF approves it, outreach that cites the registration also cites the erratum as "submitted, pending".
+  - **W4-2 licence: MIT** (`LICENSE`). Bundled fonts stay under SIL OFL 1.1 (`web/fonts/OFL.txt`).
+  - **W4-3 physical MacBook Air 60 s Chrome QA (DESIGN §8.2): WAIVED.** The only fps evidence is headless (60 fps cap at 1× and 8×).
+  - **W4-4 remaining design QA: RUN.** §8.3 headline-counter pixel diff and §8.5 keyboard walk-through pass (one §8.3 defect fixed: the live time counter moved its label at 10 s); `/impeccable critique` and `/impeccable polish` results are in `docs/gate4/qa/QA_LOG.md`.
+  - **W4-5 IBM Plex: BUNDLED** locally (`web/fonts/`, woff2 400/500/600, from the Homebrew cask archives via `brew fetch`, no install, no runtime network).
+  - **Gate 5 approved** in the same message, with the VC juror's framing (independent pre-registered evaluation harness, not a better estimator).
+

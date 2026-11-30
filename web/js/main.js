@@ -89,7 +89,7 @@ function renderHeader() {
   $("lb-class").innerHTML = `BENCHMARK &middot; held-out &middot; ${num("n_subjects", SRC.provenance, String(bench.n_subjects))} subjects`;
   $("gate-class").textContent = "BENCHMARK";
   $("scope-note").textContent = "Raw EEG as fed to the kernel. PL trace: reconstructed from kernel amplitude and phase. Dotted: a sinusoid at the tracked frequency, not the AR forecast.";
-  $("rose-note").textContent = `${man.subject} only. 0\u00B0 = trough. Grey: n < ${MIN_N}. Row = per_subject.csv at 10 ms, shared gate.`;
+  $("rose-note").textContent = `${man.subject} only. 0\u00B0 = trough. Grey: n < ${MIN_N}. Held-out: whole S3 session, 10 ms, shared gate.`;
 }
 
 function renderLeaderboard() {
@@ -266,12 +266,12 @@ function updateRose(now) {
   const line = (label, f, isLive) => `<tr><th scope="row">${label}</th>${cols.map((c) => (isLive ? cell(c, f) : `<td>${f(c)}</td>`)).join("")}</tr>`;
   $("rose-stats").innerHTML = `<table class="rose-table"><caption class="visually-hidden">Live replay statistics beside the held-out row of this subject</caption>` +
     `<thead><tr><th scope="col"></th>${cols.map((c) => `<th scope="col">${esc(c[1])}</th>`).join("")}</tr></thead><tbody>` +
-    line("live n", (c) => `${num(`rose_${c[0]}_n`, src, String(c[2].n))}${c[2].n < MIN_N ? ` (&lt;${MIN_N})` : ""}`, true) +
-    line("|err| &deg;", live("abs", (st) => st.meanAbs, 1), true) +
+    line("live n so far", (c) => `${num(`rose_${c[0]}_n`, src, String(c[2].n))}${c[2].n < MIN_N ? ` (&lt;${MIN_N})` : ""}`, true) +
+    line("live |err| &deg;", live("abs", (st) => st.meanAbs, 1), true) +
     line("bias &deg;", live("bias", (st) => st.bias, 1), true) +
     line("SD &deg;", live("sd", (st) => st.sd, 1), true) +
-    line("row |err| &deg;", held("abs", (r) => fmt(r.mean_abs_deg, 1)), false) +
-    line("row n", held("n", (r) => String(r.n_fired)), false) + `</tbody></table>`;
+    line("held-out |err| &deg;", held("abs", (r) => fmt(r.mean_abs_deg, 1)), false) +
+    line("held-out n", held("n", (r) => String(r.n_fired)), false) + `</tbody></table>`;
   const sum = (name, st) => `${name}: ${st.n} triggers, mean absolute error ${fmt(st.meanAbs, 1)} degrees, bias ${fmt(st.bias, 1)} degrees, SD ${fmt(st.sd, 1)} degrees${st.n < MIN_N ? ", fewer than 20 triggers" : ""}`;
   $("rose").setAttribute("aria-label", `Phase rose of trigger phase error at the trough, live replay of ${man.subject}. ${sum("PL", sp)}. ${sum(baseline(), sb)}.`);
 }
@@ -313,6 +313,7 @@ function frame(now) {
 async function boot() {
   try {
     [bench, man] = await Promise.all([getJson("data/benchmark.json"), getJson("data/replay.json")]);
+    await document.fonts.ready; // bundled Plex (font-display: block) before any canvas text is drawn
     build = await getJson("data/build.json").catch(() => null);
     const buf = await (await fetch("data/replay.bin")).arrayBuffer();
     data = sliceReplay(man, buf);
