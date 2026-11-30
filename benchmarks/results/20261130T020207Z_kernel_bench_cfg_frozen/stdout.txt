@@ -1,0 +1,8 @@
+{
+  "label": "host timing: MacBook Air Apple M2 (NOT MCU)",
+  "timer_tick_us": 0.0417,
+  "sizeof_pl_state_t": 2560,
+  "cfg": {"fs_in": 500, "D": 2, "L": 16, "P": 9, "Nu": 4, "Mb": 15, "k": 3, "n_sos": 1},
+  "per_sample": {"n": 1000000, "p50_us": 0.5000, "p95_us": 0.7083, "p99_us": 0.7500, "max_us": 40.5000},
+  "per_10ms_block_5_samples": {"n": 200000, "p50_us": 1.7083, "p95_us": 2.0417, "p99_us": 2.2083, "max_us": 54.8333}
+}
