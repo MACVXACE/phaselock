@@ -1,0 +1,61 @@
+run_id=20261129T193734Z_bf4a88f_80db4f10_test_confirm mode=TEST (confirmatory, single held-out run)
+config_sha256=80db4f103cbd8f84efc74584e5c9bb998b21f642755e8068f99b671970a72ff7 git=bf4a88f9c70ca5d4d64c9ce8efec3a2bf7690608 dirty_src=False osf_id=4r79m procs=8 blas_threads=1 seed=20261129
+frozen-field consistency OK: d_act_s=0.01; d_cmp_samples=1; sigma_act_s=0.0; fs=500; cal_session='session1'; score_session='session3'; channel='primary'; gt_margin_s=1.0; tracker_P_f=7; gate.refractory_frac_q8=205; start_s=6.0; margin_s=1.0; phi_target_rad=3.141592653589793; own_gate.aci_gamma_q16=655; own_gate.aci_alpha_q16=6554; own_gate.q_init=16384
+fetching test subjects S1+S3 (data.fetch_test, role=test)
+[  7913s] sub-06 done in 1916s (139 rows)
+[  7913s] sub-02 done in 1917s (139 rows)
+[  7916s] sub-09 done in 1919s (139 rows)
+[  7919s] sub-04 done in 1923s (139 rows)
+[  7921s] sub-10 done in 1924s (139 rows)
+[  7923s] sub-07 done in 1927s (139 rows)
+[  7923s] sub-08 done in 1927s (139 rows)
+[  7943s] sub-05 done in 1946s (139 rows)
+[  9836s] sub-11 done in 1923s (139 rows)
+[  9839s] sub-13 done in 1926s (139 rows)
+[  9851s] sub-14 done in 1935s (139 rows)
+[  9854s] sub-19 done in 1934s (139 rows)
+[  9857s] sub-21 done in 1933s (139 rows)
+[  9859s] sub-20 done in 1936s (139 rows)
+[  9860s] sub-15 done in 1941s (139 rows)
+[  9896s] sub-22 done in 1953s (139 rows)
+[ 11774s] sub-24 done in 1938s (139 rows)
+[ 11775s] sub-25 done in 1936s (139 rows)
+[ 11793s] sub-26 done in 1942s (139 rows)
+[ 11795s] sub-29 done in 1940s (139 rows)
+[ 11800s] sub-32 done in 1944s (139 rows)
+[ 11805s] sub-33 done in 1946s (139 rows)
+[ 11810s] sub-34 done in 1950s (139 rows)
+[ 11849s] sub-35 done in 1953s (139 rows)
+[ 13717s] sub-36 done in 1943s (139 rows)
+[ 13717s] sub-37 done in 1942s (139 rows)
+[ 13743s] sub-41 done in 1948s (139 rows)
+[ 13744s] sub-39 done in 1951s (139 rows)
+[ 13745s] sub-44 done in 1944s (139 rows)
+[ 13754s] sub-45 done in 1948s (139 rows)
+[ 13766s] sub-46 done in 1955s (139 rows)
+[ 13810s] sub-50 done in 1960s (139 rows)
+[ 15669s] sub-51 done in 1953s (139 rows)
+[ 15671s] sub-52 done in 1954s (139 rows)
+[ 15695s] sub-53 done in 1953s (139 rows)
+[ 15698s] sub-54 done in 1955s (139 rows)
+[ 15700s] sub-55 done in 1955s (139 rows)
+[ 15707s] sub-56 done in 1953s (139 rows)
+[ 15716s] sub-57 done in 1950s (139 rows)
+[ 15737s] sub-59 done in 1928s (139 rows)
+H1a: status=tested n=40 W=8.0 p=1 HL=-4.221deg LCB=-5.031 UCB=-3.499 mean_diff=-4.681 flag=LOSS filled={'n_filled_c-ecHT': 0, 'n_filled_PHASELOCK': 0}
+H1b: status=tested n=40 W=204.0 p=0.9977 HL=-1.228pp LCB=-2.069 UCB=-0.423 mean_diff=-1.187 flag=LOSS filled={'n_filled_shared': 0, 'n_filled_own': 0}
+H2: status=not tested (gatekeeping) n=40 W=0.0 p=1 HL=-5.826deg LCB=-6.593 UCB=-5.072 mean_diff=-6.028 flag=None descriptive_flag=LOSS holm_adj_p=1 filled={'n_filled_c-ecHT': 0, 'n_filled_PHASELOCK': 0}
+H4: status=not tested (gatekeeping) n=40 W=29.0 p=1 HL=-5.091deg LCB=-8.237 UCB=-3.672 mean_diff=-6.348 flag=None descriptive_flag=LOSS holm_adj_p=1 filled={'n_filled_c-ecHT': 0, 'n_filled_PHASELOCK': 0}
+H5: status=not tested (gatekeeping) n=40 W=137.0 p=0.9999 HL=-2.258deg LCB=-3.042 UCB=-1.319 mean_diff=-2.312 flag=None descriptive_flag=LOSS holm_adj_p=0.9999 filled={'n_filled_shared': 0, 'n_filled_own': 0}
+H6_GT1: status=not tested (gatekeeping) n=40 W=15.0 p=1 HL=-2.790deg LCB=-3.524 UCB=-2.198 mean_diff=-3.379 flag=None descriptive_flag=LOSS holm_adj_p=1 filled={'n_filled_c-ecHT': 0, 'n_filled_PHASELOCK': 0}
+H6_GT3: status=not tested (gatekeeping) n=40 W=58.0 p=1 HL=-1.777deg LCB=-2.430 UCB=-1.238 mean_diff=-2.145 flag=None descriptive_flag=LOSS holm_adj_p=1 filled={'n_filled_c-ecHT': 0, 'n_filled_PHASELOCK': 0}
+H6_GT4: status=not tested (gatekeeping) n=40 W=10.0 p=1 HL=-3.057deg LCB=-3.739 UCB=-2.477 mean_diff=-3.601 flag=None descriptive_flag=LOSS holm_adj_p=1 filled={'n_filled_c-ecHT': 0, 'n_filled_PHASELOCK': 0}
+H3: not run — pre-declared addendum (GATE_LOG)
+power: {"dev_mde_deg_preregistered": {"n_dev": 20, "mean_diff_deg": -3.8464060847672927, "sd_diff_deg": 3.216046555228649, "mde_deg": 1.457842065736571}, "dev_mde_source": "benchmarks/results/20261129T111803Z_b4c0e2e_tune_dev/summary.json", "sesoi_deg": 5.0, "underpowered_for_sesoi_per_dev_mde": false, "test_sd_diff_deg_descriptive": 3.5988664307805514, "test_mde_deg_descriptive_NOT_PREREGISTERED": 1.6313752869121967, "note": "MDE = (z_.975 + z_.8) * SD / sqrt(n * 3/pi) (SPEC \u00a79.7.9, approximation). Only the dev MDE is pre-registered."}
+ACI coverage (forehead): 40/40 subjects within 0.10+-0.05; pass_rule(>=90%)=True
+ACI coverage (primary): 40/40 subjects within 0.10+-0.05; pass_rule(>=90%)=True
+better_gating_not_better_phase: not applicable: H1a did not pass, so there is no PHASELOCK advantage to attribute to gating; GT3 does NOT persist (p=1, LCB=-2.43)
+F11: not run — no DCD-RLS vs batch Yule-Walker ablation implementation exists (not built for this run)
+access log rows before=1395 after=1875 (added roles: ['test'])
+total wall 15739s
+wrote /Users/macvxace/tks-iterate-bci/benchmarks/results/20261129T193734Z_bf4a88f_80db4f10_test_confirm
