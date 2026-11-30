@@ -1,6 +1,6 @@
 // Workbench UI. BENCHMARK panels read data/benchmark.json; LIVE REPLAY panels are fed by the WASM kernel in worker.js.
 // Same-origin files only. No mock data: if a file is missing the page says so and shows nothing in its place.
-import { SRC, DASH, fmt, num, rankRows, phaselockRank, leaderboardBody, h1Line, provenanceFooter, footnotes, latencyLine,
+import { OSF_ERRATUM, SRC, DASH, fmt, num, rankRows, phaselockRank, leaderboardBody, h1Line, provenanceFooter, footnotes, latencyLine,
   gatingSvg, gatingNotes, gatingTable, subjectTable, pairedStrip } from "./report.js";
 import { sliceReplay, ABS_WARMUP, SAT } from "./core.js";
 import { Scope, Raster, rosePath, roseOutline, reasonText } from "./draw.js";
@@ -84,7 +84,7 @@ function renderHeader() {
   const P = bench.provenance;
   $("hdr-prov").innerHTML = `fs ${num("fs_hz", src, String(man.fs))} Hz &middot; kernel sha256 wasm ${num("kernel_wasm_sha", "data/build.json", k)} ` +
     `src ${num("kernel_src_sha", "data/build.json", g)}${build && build.src_kernel_dirty ? " (src/kernel modified)" : ""} &middot; ` +
-    `OSF ${num("osf_id", SRC.provenance, P.osf_id)} &middot; run ${num("run_id", SRC.provenance, P.confirm_run_id)} &middot; HOST timing`;
+    `OSF ${num("osf_id", SRC.provenance, P.osf_id)} (${OSF_ERRATUM}) &middot; run ${num("run_id", SRC.provenance, P.confirm_run_id)} &middot; HOST timing`;
   $("scope-sub").textContent = `${man.subject} · ${man.session}`;
   $("lb-class").innerHTML = `BENCHMARK &middot; held-out &middot; ${num("n_subjects", SRC.provenance, String(bench.n_subjects))} subjects`;
   $("gate-class").textContent = "BENCHMARK";

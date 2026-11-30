@@ -4,7 +4,7 @@
 
 What this repository is:
 1. **An open, leakage-locked benchmark** of seven causal methods that predict the phase of the alpha rhythm (8–12 Hz) and decide when to fire a stimulus at the alpha trough. It uses replayed public EEG, one shared gate for every method, a frozen configuration hash, and a file-access audit.
-2. **A deterministic fixed-point C11 kernel** (PHASELOCK: recursive DCD-RLS AR forecaster), integer-only with no heap in the kernel (host code allocates state once per channel; no memory growth), bit-identical across C, Python (ctypes) and WebAssembly. RAM per channel: 2,560 B state + 2,176 B run-time config = 4,736 B, plus a small stack array (host build).
+2. **A fixed-point C11 kernel with bit-exact output** (PHASELOCK: recursive DCD-RLS AR forecaster), integer-only (int64 arithmetic throughout, plus the GCC/Clang `__builtin_clz*` extensions) with no heap in the kernel (host code allocates state once per channel; no memory growth), bit-identical across C, Python (ctypes) and WebAssembly. Output is deterministic; **execution time is not characterised and is data-dependent** (DCD early exit, two 64-bit divides). Memory per channel, arm64 host `sizeof`: `pl_state_t` 2,560 B (includes an 8 B pointer to the config, which must outlive it) + `pl_config_t` 2,176 B (2,048 B of it constant tables that could be shared or held in flash) = 4,736 B, plus 52 B per `pl_gate_t` and a 128 B stack array in the AR step. Sizes on a 32-bit target are not measured.
 
 ## Held-out result (ds004148, 40 test subjects, S3, Oz–mean(TP9,TP10), 10 ms actuation latency, shared gate)
 
@@ -26,8 +26,9 @@ Source: `benchmarks/results/20261129T193734Z_bf4a88f_80db4f10_test_confirm/` (`a
 
 ## Limitations (read before citing)
 - Awake, eyes-closed resting EEG only; **not sleep onset**. Open-loop replay: no stimulus, no evoked response.
-- Host timing only (MacBook Air M2). **No MCU measurement and no power figures.**
-- Most methods, PHASELOCK included, chose settings at the edge of their pre-registered tuning grids (`benchmarks/configs/frozen.json`). An edge optimum on development data does not bound test error, so the direction of any resulting bias is unknown.
+- Host timing only: MacBook Air M2, real dev EEG, frozen config, per sample p50 0.54 µs, p99 0.79 µs, max 56 µs (OS pre-emption included; `benchmarks/results/20261130T024720Z_kernel_bench_real_frozen/`). Not a worst-case execution time. **No MCU measurement and no power figures.**
+- Open engineering items (not done): per-AR-step 64-bit divide (`src/kernel/pl_ar.c`, `(ee << 15) / yy`) and a per-fire-candidate 64-bit divide (`src/kernel/pl_gate.c`), both library calls with variable time on Cortex-M; operation counts are estimates, not reconciled; `make check` does not run the web tests or T9/T14/T15/T16 (`make check-all` and `make web-test` do).
+- Tuning grids differ in size (1 to 24 points per method, SPEC §7.1; ETP uses published settings), so tuning effort is not equal across methods. Most methods, PHASELOCK included, chose settings at the edge of their pre-registered tuning grids (`benchmarks/configs/frozen.json`). An edge optimum on development data does not bound test error, so the direction of any resulting bias is unknown.
 - No stimulation artifact or post-stimulus blanking is simulated (amplifier saturation and recovery after a real stimulus are untested).
 - PHASELOCK failed its original v0.3 fixed-point fidelity limits; they were amended before filing (`SPEC.md` §3.4, §14). Part of the registered justification for that amendment was wrong (amplitude-SNR floor); see `docs/OSF_ERRATUM_1.md` (**submitted to OSF as a registration update on 2026-11-30; pending OSF approval**), which also corrects the bound table and a confidence-bound bug (no flag changed).
 - The DCD-RLS vs Yule-Walker ablation (F11) was run late, on development data only, exploratory: no accuracy claim for DCD-RLS (95% CI inside ±2°).
@@ -52,7 +53,7 @@ make web && make web-test && make web-serve             # workbench at http://lo
 # make web-data regenerates web/data; it reads ONE test subject (sub-36, the median-difference replay subject), logged as demo_export
 ```
 
-Every data access is appended to `data/access_log.jsonl`. The held-out run refuses to start unless `benchmarks/configs/frozen.json` matches its committed hash and the code constants match the frozen file. The held-out run takes about 4–5 h on 8 cores.
+Every data read through the harness API (`phaselock.data`) is appended to `data/access_log.jsonl`, which is git-ignored (it holds local paths); `docs/ACCESS_LOG_SNAPSHOT.json` commits its SHA-256 and row counts (`benchmarks/snapshot_access_log.py`). The held-out run refuses to start unless `benchmarks/configs/frozen.json` matches its committed hash, the code constants match the frozen file, and an OSF ID is supplied (checked for format only). The held-out run takes about 4–5 h on 8 cores.
 
 ## Layout
 - `src/kernel/` — C11 kernel (`phaselock.h` is the API)
