@@ -1,6 +1,6 @@
-# PHASELOCK Workbench — DESIGN v0.2 (Gate 2, revised after jury review)
+# PHASELOCK Workbench — DESIGN v0.3 (Gate 4; v0.3 = benchmark-first after the pre-registered LOSS, founder decision W-5 2026-11-30, §9)
 
-**What it is.** The workbench is a single-screen precision instrument. It replays real recorded EEG through the compiled WASM kernel and shows, honestly, whether the kernel fires at the right alpha phase.
+**What it is.** The workbench is a single-screen precision instrument for an **open, pre-registered benchmark of seven causal alpha-phase triggering methods**. It replays real recorded EEG through the compiled WASM kernel (PHASELOCK, the only compiled method) beside precomputed baseline lanes, and shows, honestly, where each method fires. PHASELOCK ranked **5 of 7** on the held-out test (OSF osf.io/4r79m); the UI says so first.
 
 **Sources for this design:**
 - `cxo-design-director` report: information architecture, demo script, chart and interaction rules.
@@ -15,9 +15,9 @@
 
 ## 1. Principles (zero-slop rules)
 
-1. **One number matters.** The headline is median circular trigger-phase error, ours vs the equally treated c-ecHT, with its 95% CI, at matched yield and the set latency. Every other panel exists to make that number believable.
+1. **The leaderboard is the headline.** All seven methods, ranked by held-out mean circular trigger-phase error in the primary cell, each with its **realised** yield and wrong-half-cycle rate (yield is reported, not matched — SPEC §7.3). PHASELOCK is one row, at its measured rank, never highlighted above its rank. Directly under it: the pre-registered H1a and H1b results, **with the sign stated in words** ("PHASELOCK 4.2° worse than c-ecHT [3.5, 5.0]"), never a bare signed number that could read as an improvement.
 2. **Provenance is always on screen.** There are two data classes, and they are never blurred:
-   - `BENCHMARK · held-out · N subjects` feeds the headline readout and the coverage curve. It is read from `benchmarks/results/<run_id>/` at build time, never typed.
+   - `BENCHMARK · held-out · N subjects` feeds the leaderboard, the H1a/H1b lines and the gating-effect panel. It is read from `benchmarks/results/<run_id>/` at build time, never typed.
    - `LIVE REPLAY · subject S · session` feeds the scope, raster and rose. It is computed live by WASM.
 
    A single-subject replay is never presented as the headline.
@@ -35,6 +35,7 @@
    - H1b: the same five values
 
    The flags are never set by hand (§7). `[G2-VC-5]`
+   **Banned wording (founder decision W-4):** "calibrated abstention", "first", "beats", "state of the art". The own conformal gate lost (H1b); it may appear only labelled with that result.
 7. **The replay subject is chosen by rule, not by eye.** It is the test subject whose H1a paired difference is the median `[G2-R2-15]`.
 8. **Baseline lanes are precomputed.** Baselines are Python, so their per-sample outputs are computed ahead of time for the replay subject at each latency step. The UI says so, in a "baseline precomputed" footer `[G2-R2-15]`.
 
@@ -79,7 +80,7 @@ Contrast is measured, not estimated, against `--surface #12161B` (with `--bg` / 
   /* surfaces */
   --bg:               #0B0E12;
   --surface:          #12161B;   /* panels */
-  --surface-raised:   #1A2028;   /* headline readout, focused panel */
+  --surface-raised:   #1A2028;   /* leaderboard, focused panel */
   --grid:             #2A323C;   /* 1.40:1 — decorative only; never the sole boundary of a control */
   --border:           #2A323C;   /* 1.40:1 — decorative separators only */
   --border-control:   #8B96A1;   /* 6.03:1 — boundaries of interactive controls (WCAG 1.4.11) */
@@ -115,20 +116,20 @@ Fixed 12-column grid with an 8 px baseline.
 
 ```
 ┌ HEADER 40px ─────────────────────────────────────────────────────────────────────┐
-│ PHASELOCK  ▌REPLAYED OPEN-LOOP EEG▐ (hatched border)  ds004148 · sub-xx · S3 · Oz │
-│ fs 500 Hz · kernel a1b2c3d · HOST timing                                         │
+│ PHASELOCK BENCHMARK ▌REPLAYED OPEN-LOOP EEG▐  ds004148 · sub-xx · S3 · Oz        │
+│ fs 500 Hz · kernel <sha> · OSF 4r79m · HOST timing                               │
 ├ LEFT 8/12 ─────────────────────────────────────────┬ RIGHT 4/12 ─────────────────┤
-│ SCOPE ~380px  10 s sweep, raw / BP / forecast      │ HEADLINE READOUT ~120px      │
-│                                                    │  Δ circ-MAE  −x.x° [CI]      │
-│                                                    │  PL x.x°  vs cECHT y.y°      │
-│                                                    │  BENCHMARK · 40 held-out subj│
-├────────────────────────────────────────────────────┤ PHASE ROSE ~280px sq        │
-│ TRIGGER RASTER 2 × 56px  PL / cECHT lanes          │  (LIVE REPLAY · sub-xx)      │
-├────────────────────────────────────────────────────┤ ACCURACY–COVERAGE CURVE     │
-│ SCRUB 24px                                         │  (BENCHMARK)                 │
+│ SCOPE ~380px  10 s sweep, raw / BP / forecast      │ LEADERBOARD ~240px (7 rows)  │
+│                                                    │  # method  err°  yield  WH%  │
+│                                                    │  H1a LOSS: PL 4.2° worse [CI]│
+│                                                    │  H1b LOSS · BENCHMARK · 40   │
+├────────────────────────────────────────────────────┤ PHASE ROSE ~220px sq        │
+│ TRIGGER RASTER 2 × 56px  PL / selected baseline    │  (LIVE REPLAY · sub-xx)      │
+├────────────────────────────────────────────────────┤ GATING EFFECT ~120px        │
+│ SCRUB 24px                                         │  open vs shared, per method  │
 ├ BOTTOM BAR 64px ───────────────────────────────────┴─────────────────────────────┤
-│ LATENCY BUDGET  [AA|DC|BP|HOLD|CMP(HOST)|ACT◀slider▶]  D_tot xx ms · yield 50% ·  │
-│ gate SHARED · ▶ 1× · ? help                                                      │
+│ LATENCY BUDGET  [AA|DC|BP|HOLD|CMP(HOST)|ACT◀slider▶]  D_tot xx ms · gate SHARED │
+│ · ▶ 1× · ? help                                                                  │
 └──────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -141,9 +142,9 @@ Fixed 12-column grid with an 8 px baseline.
 - No faint tokens are used for text.
 
 **What the VP reads, in order:**
-1. headline readout
-2. rose
-3. scope
+1. leaderboard (with H1a/H1b result lines)
+2. gating effect
+3. scope and rose
 
 ---
 
@@ -154,8 +155,8 @@ Fixed 12-column grid with an 8 px baseline.
 | **Scope** | Canvas 2D | **Time base:** fixed 10 s sweep with a 2-px erase bar, not a scroll, so the eye can judge phase against stable pixels. **Traces:** raw, then band-passed, then the dotted forecast ahead of the cursor. **Decimation:** per-pixel-column min/max. At 500 Hz × 10 s / ~950 px that is ~5 samples per column, ~2 k vertices per trace; Canvas 2D holds 60 fps without WebGL (to verify, §8). When samples per pixel drop below 1, raw samples are drawn as 2-px markers, never smoothed. **Grid:** 100 ms minor and 1 s major in `--grid`. **Scale:** a µV scale bar instead of a y-axis. |
 | **Trigger raster** | Canvas 2D, scope time axis | **Marks:** FIRE is a 100%-height tick; ABSTAIN is a 40% hollow tick on the same lane; no data is blank. **Lanes:** one each for PL and baseline, labelled with text. **Hover / focus:** shows the reason bitmask (amplitude, score, frequency, refractory). |
 | **Phase rose** | SVG, updated at ≤ 10 Hz | **Bins:** 10°. **Area ∝ count**, i.e. radius = √count. **Encoding:** PL as a solid fill at 35% opacity of `--trace-ours`, baseline as a 1.5 px dashed outline. **Overlays:** a circular-median tick and a circular-SD arc per method. Bias and SD are printed next to the rose. **Orientation:** 0° (target = trough π, re-zeroed) at 12 o'clock. **Caption:** "LIVE REPLAY · this subject only". |
-| **Accuracy–coverage curve** | SVG | **Axes:** x is realised yield (0–100%); y is median circular MAE (°). **Data:** one line per method, ours solid and the baseline dashed, each with a flat CI band at 20% opacity and no gradient. **Markers:** vertical reference lines at 50% and 100%. **Toggle `C`** switches to a nominal vs empirical coverage plot with a dashed diagonal. **Labels:** random and oracle gate brackets shown as labelled dotted lines. **Source:** BENCHMARK data. |
-| **Headline readout** | DOM | **Main line:** Δ in mono 48/56 with its CI and the n/N subjects favouring each method. **Under it:** PL and baseline absolute values. **Footer:** results-file path and git SHA. **No data:** `—`. |
+| **Leaderboard** | DOM `<table>` | **Rows:** the 7 methods sorted by held-out mean circular absolute error (primary cell, GT2, shared mask), each with realised yield and wrong-half rate, from `always_reported.json` / `per_subject.csv`. **D_act selector** {0, 10, 20} ms re-sorts from the benchmark latency sweep; footnote: "PHASELOCK was tuned at 10 ms". **Under the table:** H1a and H1b lines in words with HL, 97.5% bounds and flag, and "PHASELOCK better on {k} of {N} subjects". **Footnotes:** "Burg-AR: reimplementation from paper text"; "c-ecHT: official code, commit 75cc65b"; "several baselines sit at tuning-grid edges: their rankings are lower bounds". **Footer:** results-file path, git SHA, OSF ID. **No data:** `—`. |
+| **Gating effect** | SVG dot-pair | Per method: error with the gate all-open vs the shared amplitude gate (benchmark), joined by a line; random and oracle gate brackets for PHASELOCK as labelled dotted lines. Caption: "The shared amplitude gate is worth more than the choice among the top estimators." Only numbers present in the results file. |
 | **Latency budget bar** | DOM + SVG | **Segments:** one per D_tot term (SPEC §4), each labelled with its ms value. Only ACT is user-set. **Slider behaviour:** snaps to whole sample periods and applies identically to all methods. A change re-runs the kernel from the nearest 1 s checkpoint, never interpolating. **Jitter σ_act:** its own stepper, {0, 1, 3} ms. |
 | **Paired-dot strip** (`D`) | SVG | One dot per subject: ours vs baseline joined by a line, with a box overlay. No pie charts, no bare means. |
 | **Data table** (`D`) | DOM `<table>` | Accessible fallback for every chart: per-subject values, keyboard navigable. |
@@ -178,9 +179,8 @@ Fixed 12-column grid with an 8 px baseline.
 | `←` / `→` | ±1 s (paused) |
 | `,` / `.` | ±1 sample |
 | `[` / `]` | Latency ± one sample period (2 ms at 500 Hz; `Shift` for ±10 ms). Steps snap to the precomputed baseline grid `[G2-HW-15]`. |
-| `G` | Gate: SHARED / OWN / OFF, applied to both methods |
-| `B` | Cycle baseline |
-| `C` | Coverage view |
+| `G` | Gate: SHARED / OFF, applied to every lane identically. (OWN only behind `Shift+G`, labelled "own gate — H1b LOSS".) |
+| `B` | Cycle the baseline lane through the six baselines (default: c-ecHT, the H1a comparator) |
 | `D` | Data table and strip |
 | `1`–`4` | Focus a panel |
 | `R` | Restart |
@@ -200,30 +200,22 @@ Fixed 12-column grid with an 8 px baseline.
 
 ## 7. 60-second Demo Day script
 
-All `{…}` values are read from the results file at build time.
+All `{…}` values are read from the results file at build time. This is the `LOSS`/`LOSS` branch, the measured outcome.
 
 | t (s) | On screen | Spoken | Lands |
 |---|---|---|---|
-| 0–8 | Scope sweeping, REPLAYED badge | "Real recorded EEG, replayed through our compiled C kernel in the browser. Open-loop — no brain in the loop, and we say so on screen." | Credibility |
-| 8–18 | Raster fills; PL abstains on some cycles | "Stimulation works only at the right alpha phase. Every method must fire at the trough or stay silent." | FIRE / ABSTAIN counters |
-| 18–32 | Rose accumulates, PL filled and baseline outlined | "Each wedge is a pulse, placed by how far it missed the trough." | {x}° vs {y}° (this replay) |
-| 32–42 | Latency slider moves 0 → 10 ms; both roses widen | "Latency is the enemy: at 10 Hz, one millisecond costs 3.6 degrees. Both methods get identical compensation." | Error at 10 ms, both |
-| 42–52 | Coverage curve with CI bands | "Across {N} held-out subjects, at the same trigger rate and the same gate —" | Δ {d}° [CI], {k}/{N} subjects |
-| 52–60 | Headline alone, provenance footer | Line chosen by the flags (see below). | Headline |
+| 0–8 | Scope sweeping, REPLAYED badge | "Real recorded EEG, replayed through a compiled fixed-point C kernel in the browser. Open-loop — no brain in the loop, and we say so on screen." | Credibility |
+| 8–18 | Raster fills, both lanes | "Each method fires when it predicts the alpha trough. They all share one amplitude gate, so they all stay silent on the same low-alpha stretches." | Shared gate |
+| 18–30 | Leaderboard | "We pre-registered seven methods on OSF, tuned each on 20 people and tested once on 40 others. The open-source calibrated ecHT and a Burg-AR reimplementation came out on top. Our kernel came fifth." | Rank 5 of 7 |
+| 30–42 | Gating-effect panel | "The biggest lever wasn't the estimator. The amplitude gate cut every method's error by about {g}°; the top estimators differ by {e}°." | Gating > estimator |
+| 42–52 | Latency selector 0 → 20 ms | "Latency costs every method: from 0 to 20 ms, about {l}° each." | Latency |
+| 52–60 | Leaderboard + H1a/H1b lines, provenance footer | Final line (below). | Honest result |
 
-**Line for the final beat, by flags:**
+**Final line (`LOSS`/`LOSS`):** "Our estimator trails calibrated ecHT by {d}° and a reimplemented Burg-AR, and our own conformal gate did not beat a plain amplitude gate. We pre-registered that outcome and published it. What we ship is the benchmark and a bit-exact fixed-point kernel."
 
-| H1a flag | Spoken line |
-|---|---|
-| `WIN` | "PHASELOCK lands {d}° closer to the trough than calibrated ecHT. Bit-exact fixed point, {bytes} bytes per channel, host-timed." |
-| `SMALL_WIN` | "PHASELOCK is {d}° closer, which is real but below the 5° we pre-registered as meaningful." |
-| `TIE`, `LOSS`, `INCONCLUSIVE` | "On equal footing our estimator {ties / trails} calibrated ecHT; we pre-registered that outcome." |
+**Other branches** stay flag-driven (never hand-set) and use the v0.2 lines (git `f0cb10f`) with "calibrated" removed from the H1b sentence.
 
-If the H1b flag ∈ {`WIN`, `SMALL_WIN`}, append: "On a forehead channel, at the same trigger count, our calibrated gate fires {x}% fewer wrong-half-cycle pulses: {a}% vs {b}%."
-
-For every other H1b flag, append the H1b result as measured. Never use "first". Make no coverage claim unless the SPEC §7.4 pass rule passed `[G2-VC-10, G2-R2-15]`.
-
-The flags are selected from the results file.
+Never use "first". No coverage claim appears anywhere unless shown beside the H1b result and the fired-trigger miscoverage distribution, worst subjects included `[G2-VC-10, G3-VC]`. The replay subject is still the test subject whose H1a paired difference is the median (§1.7).
 
 ---
 
@@ -238,3 +230,16 @@ The flags are selected from the results file.
 7. No number renders without a source. A DOM test asserts that every `[data-metric]` element has a `data-source` attribute pointing at a results file.
 8. `prefers-reduced-motion` stops the sweep.
 9. `/impeccable critique` and `/impeccable polish` pass. Their findings are recorded in the Gate 4 audit.
+10. The leaderboard order, every number and both H1 lines match `always_reported.json` / `hypotheses_corrected.json` (DOM test).
+11. A DOM text scan finds none of the banned words of §1.6.
+
+---
+
+## 9. v0.3 changes (Gate 4, 2026-11-30)
+
+The held-out run lost H1a and H1b (`docs/EXTERNAL_AUDIT_GATE_3.md`). Per the jury and founder decision W-5:
+- The headline is a seven-method leaderboard. It replaces PHASELOCK-vs-c-ecHT only, "at matched yield", which contradicted SPEC §7.3.
+- H1a/H1b signs are stated in words.
+- The accuracy–coverage curve is replaced by a gating-effect panel; the coverage toggle is removed (W-4).
+- The abstention beat is re-scripted as a shared gate, not a PHASELOCK virtue.
+- The LOSS line names Burg-AR and the H1b loss.

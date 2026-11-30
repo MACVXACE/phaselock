@@ -1,0 +1,6 @@
+numpy==2.5.5
+scipy==1.18.1
+mne==1.13.2
+meegkit==0.2.0
+pandas==3.1.1
+pytest==9.2.0
