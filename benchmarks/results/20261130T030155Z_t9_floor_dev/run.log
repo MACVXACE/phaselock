@@ -1,0 +1,27 @@
+run_id=20261130T030155Z_t9_floor_dev git=527409e5566729598aa607f84f2c0805decda0ea dirty_files=1
+20 dev subjects, S1 primary, first 60 s, skip 6 s; perturbations uniform +-h LSB, seed 20261130+subject
+SPEC 3.4 limits (median over subjects must meet each): {'median_deg': 0.2, 'p99_deg': 1.5, 'gate_agreement': 0.99, 'trigger_match_frac': 0.99, 'amp_snr_db': 30.0}
+
+(a) integer mirror vs C kernel, kernel_default: bit-exact on 20/20 subjects, total mismatching output fields 0
+(a) integer mirror vs C kernel, grid_centre: bit-exact on 20/20 subjects, total mismatching output fields 0
+(a) integer mirror vs C kernel, frozen_candidate: bit-exact on 20/20 subjects, total mismatching output fields 0
+
+(ref) kernel-vs-oracle from 20261129T142938Z_t9_fidelity_dev, kernel_default: median-over-subjects p99 7.250 deg, amp SNR 33.87 dB, median 0.1596 deg
+(b) float-vs-float kernel_default    x_pm0.5LSB   median-over-subjects: median 0.1434 deg, p99 3.923 deg (per-subject range 0.89..39.50, <=1.5 on 5/20), amp SNR 38.88 dB (range 23.4..51.7, >=30 on 16/20), gate agreement 0.9991, trigger match 0.9931; limits met by median: False
+(b) float-vs-float kernel_default    x_pm2^-8LSB  median-over-subjects: median 0.0001 deg, p99 1.983 deg (per-subject range 0.00..40.10, <=1.5 on 7/20), amp SNR 45.43 dB (range 25.1..108.7, >=30 on 17/20), gate agreement 0.9996, trigger match 0.9966; limits met by median: False
+(b) float-vs-float kernel_default    y_pm0.5LSB   median-over-subjects: median 0.1603 deg, p99 5.503 deg (per-subject range 1.35..32.61, <=1.5 on 2/20), amp SNR 35.28 dB (range 26.4..48.4, >=30 on 16/20), gate agreement 0.9990, trigger match 0.9913; limits met by median: False
+(b) float-vs-float kernel_default    y_pm2^-8LSB  median-over-subjects: median 0.0942 deg, p99 2.894 deg (per-subject range 0.23..30.09, <=1.5 on 4/20), amp SNR 38.22 dB (range 25.8..62.5, >=30 on 14/20), gate agreement 0.9993, trigger match 0.9956; limits met by median: False
+(ref) kernel-vs-oracle from 20261129T142938Z_t9_fidelity_dev, grid_centre: median-over-subjects p99 1.014 deg, amp SNR 57.57 dB, median 0.0383 deg
+(b) float-vs-float grid_centre       x_pm0.5LSB   median-over-subjects: median 0.0048 deg, p99 0.513 deg (per-subject range 0.06..13.59, <=1.5 on 19/20), amp SNR 70.96 dB (range 37.8..76.2, >=30 on 20/20), gate agreement 0.9999, trigger match 1.0000; limits met by median: True
+(b) float-vs-float grid_centre       x_pm2^-8LSB  median-over-subjects: median 0.0000 deg, p99 0.000 deg (per-subject range 0.00..0.57, <=1.5 on 20/20), amp SNR 102.35 dB (range 39.1..129.9, >=30 on 20/20), gate agreement 1.0000, trigger match 1.0000; limits met by median: True
+(b) float-vs-float grid_centre       y_pm0.5LSB   median-over-subjects: median 0.0368 deg, p99 0.999 deg (per-subject range 0.86..20.89, <=1.5 on 18/20), amp SNR 62.28 dB (range 37.4..69.6, >=30 on 20/20), gate agreement 0.9996, trigger match 1.0000; limits met by median: True
+(b) float-vs-float grid_centre       y_pm2^-8LSB  median-over-subjects: median 0.0002 deg, p99 0.006 deg (per-subject range 0.00..0.63, <=1.5 on 20/20), amp SNR 85.89 dB (range 39.1..102.9, >=30 on 20/20), gate agreement 1.0000, trigger match 1.0000; limits met by median: True
+(ref) kernel-vs-oracle from 20261129T142938Z_t9_fidelity_dev, frozen_candidate: median-over-subjects p99 1.144 deg, amp SNR 52.35 dB, median 0.0476 deg
+(b) float-vs-float frozen_candidate  x_pm0.5LSB   median-over-subjects: median 0.0300 deg, p99 1.001 deg (per-subject range 0.76..3.46, <=1.5 on 16/20), amp SNR 56.40 dB (range 33.4..64.2, >=30 on 20/20), gate agreement 0.9996, trigger match 0.9967; limits met by median: True
+(b) float-vs-float frozen_candidate  x_pm2^-8LSB  median-over-subjects: median 0.0001 deg, p99 0.819 deg (per-subject range 0.00..7.14, <=1.5 on 19/20), amp SNR 63.62 dB (range 32.5..88.2, >=30 on 20/20), gate agreement 0.9998, trigger match 1.0000; limits met by median: True
+(b) float-vs-float frozen_candidate  y_pm0.5LSB   median-over-subjects: median 0.0457 deg, p99 1.133 deg (per-subject range 0.96..9.92, <=1.5 on 15/20), amp SNR 53.04 dB (range 35.2..62.9, >=30 on 20/20), gate agreement 0.9993, trigger match 0.9976; limits met by median: True
+(b) float-vs-float frozen_candidate  y_pm2^-8LSB  median-over-subjects: median 0.0074 deg, p99 0.948 deg (per-subject range 0.05..19.20, <=1.5 on 17/20), amp SNR 59.87 dB (range 31.8..77.1, >=30 on 20/20), gate agreement 0.9998, trigger match 1.0000; limits met by median: True
+
+CITED CLAIM (SPEC 3.4 / 14 A3): float-vs-float p99 about 1.0-1.1 deg, amplitude SNR 31-34 dB, +-0.5 LSB, frozen configuration.
+  p99:  frozen_candidate +-0.5 LSB cases give median-over-subjects 1.001, 1.133 deg -> consistent with 1.0-1.1 deg
+  SNR:  frozen_candidate +-0.5 LSB cases give median-over-subjects 56.40, 53.04 dB -> NOT consistent with 31-34 dB (floor is higher)
