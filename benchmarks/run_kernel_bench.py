@@ -3,8 +3,8 @@ import datetime, json, os, platform, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sh = lambda *a: subprocess.run(a, cwd=ROOT, capture_output=True, text=True).stdout.strip()
 ts = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-d = os.path.join(ROOT, "benchmarks", "results", ts + "_kernel_bench"); os.makedirs(d)
-res = subprocess.run([os.path.join(ROOT, "build", "bench_kernel"), os.path.join(ROOT, "build", "cfg_default.bin")], capture_output=True, text=True, check=True)
+d = os.path.join(ROOT, "benchmarks", "results", ts + "_kernel_bench" + ("_" + sys.argv[1].split(".")[0] if len(sys.argv) > 1 else "")); os.makedirs(d)
+res = subprocess.run([os.path.join(ROOT, "build", "bench_kernel"), os.path.join(ROOT, "build", sys.argv[1] if len(sys.argv) > 1 else "cfg_default.bin")], capture_output=True, text=True, check=True)
 open(os.path.join(d, "stdout.txt"), "w").write(res.stdout)
 bench = json.loads(res.stdout)
 sizes = {}
