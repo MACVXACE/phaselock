@@ -28,3 +28,17 @@
   - W-4 "Calibrated abstention": **removed from all demo, README and pitch material.**
   - W-5 Gate 4: **approved**, benchmark-first demo (PHASELOCK ranked 5 of 7), DESIGN.md amended, README stating the loss up front. Optional fixed-point c-ecHT spike **skipped**.
   - Conditions: close the open engineering fixes F-1…F-5 (real-EEG golden with the frozen config, T13/T18 probes on dev EEG, T12 latency on real dev EEG incl. `pl_gate_step`, committed evidence for the T9 float-vs-float floor or an OSF erratum, §3.3 bound rows for the +8-bit paths).
+- 2026-11-30 (G3 conditions closed; entry restored, see erratum below):
+  - **F-1** real-EEG golden with the frozen config, C = ctypes = WASM (`tests/golden/real_eeg_*`, in `make check`).
+  - **F-2** T12 on 3 M samples of real dev EEG, clean tree: p50/p95/p99 0.54/0.75/0.79 µs per sample; `pl_gate_step` ≈ 4–8 ns (host M2, NOT MCU; `20261130T024720Z_kernel_bench_real_frozen`).
+  - **F-3** T13/T18 on all 20 dev subjects S1+S3: every max ≤ bound; 0 w clamps in 9.16 M updates; u saturation ≤ 0.063% per record (`20261130T021758Z_t13_t18_dev`).
+  - **F-4** integer mirror bit-exact on all 20 dev subjects. Float-vs-float floor reproduced: the p99 claim holds (1.00–1.13°); **the amplitude-SNR claim does NOT (53–64 dB on the frozen config, not 31–34 dB)** (`20261130T022326Z_t9_floor_dev`). `docs/OSF_ERRATUM_1.md` prepared; **not yet filed** (founder).
+  - **F-5** `pl_init` rejects biquad configs that would break the 2⁵⁶ bound; new forecast and quadrature probes.
+  - **T20** 50 Hz at 0 dB: ≈ +1.0° median error and ≈ 7% fewer fires; no instability (`20261130T022623Z_t20_linenoise_dev`).
+  - **F11** EXPLORATORY, dev only: DCD-RLS vs batch Yule-Walker HL +0.66° [−0.03, +1.47], inside ±2°, so no accuracy claim for DCD-RLS. The first run (`20261130T021319Z_da67c37_f11_dev_exploratory`) ran on a dirty tree (concurrent uncommitted kernel work) and is superseded by the clean re-run `20261130T024929Z_d20ffb0_f11_dev_exploratory`, with identical numbers. Likewise the bench `021700Z` is superseded by `024720Z`.
+  - **F-10 remainder not done:** per-step 64-bit divide, op-count reconciliation, RAM including `pl_config_t`, WASM `_malloc` note.
+- 2026-11-30 (G4 build): workbench `web/` (commits 7b3ff4b, 0f7f1a9, fd3015d).
+  - **Post-unblinding test-data access for the demo:** sub-36 S1 and S3, action `demo_export`, 2 rows, 2026-11-30T02:28Z, git 914502c. sub-36 is the replay subject by DESIGN §1.7, the median H1a paired difference. With n = 40 the even-n rule, **written in code after unblinding (`benchmarks/export_demo.py`)**, takes rank 20 of the ascending sort: the middle subject on which PHASELOCK looks worse (d = −4.25°; the other middle subject is sub-13, d = −4.08°). `tests/test_leakage.py` allows exactly this access.
+  - SPEC §9.4 still contains "calibrated abstention" (registered text, unchanged); the phrase is removed from demo, README and pitch per W-4.
+  - Orchestrator QA fixes: 2 s scope sweep, label backing, `web/data` un-ignored and committed.
+- 2026-11-30 erratum (process): commit cf9af33's message claimed these two GATE_LOG entries, but a failed `grep -c` in the same shell `&&` chain skipped the append. Found by Reviewer #2 at Gate 4; restored here.
