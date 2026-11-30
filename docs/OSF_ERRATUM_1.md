@@ -39,4 +39,4 @@ The Hodges–Lehmann confidence bound used one order statistic too many, which m
 
 ## E4. Ablation F11 (DCD-RLS vs batch Yule-Walker): run late, exploratory
 
-SPEC §12 lists F11 as never cut, but it was not run before the confirmatory analysis. It has now been run **on development data only, labelled exploratory** (founder decision W-1; `benchmarks/results/20261130T024737Z_7b3ff4b_f11_dev_exploratory/`, clean tree). DCD-RLS was nominally 0.6–0.7° better (Hodges–Lehmann), with the 95% CI inside ±2°. By the registered rule (§9.4), **no claim is made that DCD-RLS adds accuracy.**
+SPEC §12 lists F11 as never cut, but it was not run before the confirmatory analysis. It has now been run **on development data only, labelled exploratory** (founder decision W-1; `benchmarks/results/20261130T024929Z_d20ffb0_f11_dev_exploratory/`, clean tree). DCD-RLS was nominally 0.6–0.7° better (Hodges–Lehmann), with the 95% CI inside ±2°. By the registered rule (§9.4), **no claim is made that DCD-RLS adds accuracy.**
