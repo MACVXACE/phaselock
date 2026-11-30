@@ -1,0 +1,33 @@
+run_id=20261130T024929Z_d20ffb0_f11_dev_exploratory EXPLORATORY — dev only, not pre-registered as confirmatory
+git=d20ffb0ab1e5b9e447290a84680dbbd2e2e11c37 dirty_src_benchmarks=False procs=8 blas_threads=1 max_s=None params={'L': 16, 'P': 9, 'D': 2, 'half_bw': 2.0} D_tot=0.012
+[    42s] sub-23 done in 39s: kernel=20.23 dcd=20.23 yw=20.16
+[    42s] sub-01 done in 40s: kernel=50.59 dcd=50.71 yw=51.79
+[    42s] sub-12 done in 40s: kernel=33.08 dcd=33.02 yw=33.41
+[    43s] sub-27 done in 41s: kernel=29.06 dcd=28.84 yw=29.07
+[    43s] sub-17 done in 41s: kernel=32.79 dcd=32.97 yw=32.05
+[    43s] sub-16 done in 41s: kernel=35.77 dcd=36.01 yw=37.43
+[    43s] sub-03 done in 41s: kernel=55.40 dcd=56.29 yw=56.75
+[    44s] sub-18 done in 41s: kernel=42.09 dcd=42.18 yw=42.05
+[    83s] sub-28 done in 41s: kernel=28.50 dcd=28.56 yw=27.81
+[    84s] sub-30 done in 42s: kernel=45.57 dcd=45.09 yw=45.31
+[    85s] sub-47 done in 41s: kernel=26.69 dcd=26.73 yw=24.22
+[    85s] sub-38 done in 42s: kernel=40.32 dcd=40.68 yw=41.03
+[    85s] sub-31 done in 43s: kernel=45.71 dcd=45.97 yw=47.59
+[    85s] sub-40 done in 42s: kernel=22.92 dcd=22.98 yw=24.33
+[    86s] sub-42 done in 42s: kernel=31.55 dcd=31.50 yw=30.28
+[    86s] sub-43 done in 43s: kernel=26.84 dcd=27.33 yw=35.42
+[   112s] sub-48 done in 29s: kernel=21.06 dcd=21.18 yw=22.42
+[   113s] sub-49 done in 29s: kernel=26.06 dcd=26.07 yw=26.18
+[   113s] sub-58 done in 29s: kernel=23.13 dcd=23.19 yw=24.72
+[   114s] sub-60 done in 29s: kernel=28.51 dcd=28.15 yw=32.86
+access log: 40 rows added, roles=['dev']
+primary_float64_dcd_vs_yw: HL=+0.570 deg 95% CI [-0.005, +1.302] mean=+0.860 median=+0.367 n(d>0, second-named better)=14 n(d<0)=6 nfinite=20 p2=0.053 inside+-2=True
+   -> CI inside +-2 deg: drop any claim that DCD-RLS adds accuracy; claim rests on cost and determinism
+kernel_c_vs_yw: HL=+0.664 deg 95% CI [-0.029, +1.472] mean=+0.951 median=+0.515 n(d>0, second-named better)=13 n(d<0)=7 nfinite=20 p2=0.064 inside+-2=True
+   -> CI inside +-2 deg: drop any claim that DCD-RLS adds accuracy; claim rests on cost and determinism
+kernel_c_vs_float64_dcd: HL=+0.072 deg 95% CI [-0.019, +0.191] mean=+0.090 median=+0.064 n(d>0, second-named better)=14 n(d<0)=6 nfinite=20 p2=0.090 inside+-2=True
+   -> CI inside +-2 deg: drop any claim that DCD-RLS adds accuracy; claim rests on cost and determinism
+kernel: mean_abs_deg across subjects mean=33.293 median=30.303 nan=0 yield_mean=0.269
+dcd: mean_abs_deg across subjects mean=33.384 median=30.169 nan=0 yield_mean=0.270
+yw: mean_abs_deg across subjects mean=34.244 median=32.456 nan=0 yield_mean=0.261
+total wall 114s; wrote /Users/macvxace/tks-iterate-bci/benchmarks/results/20261130T024929Z_d20ffb0_f11_dev_exploratory
