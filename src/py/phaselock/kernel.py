@@ -38,6 +38,7 @@ class Out(C.Structure):
 class Probe(C.Structure):
     _fields_ = [("max_bits_R", C.c_uint8), ("max_bits_r", C.c_uint8), ("max_bits_eu", C.c_uint8),
                 ("max_bits_ridge", C.c_uint8), ("max_bits_bq_acc", C.c_uint8), ("max_bits_w", C.c_uint8),
+                ("max_bits_fc", C.c_uint8), ("max_bits_qcos", C.c_uint8), ("max_bits_qcsc", C.c_uint8),
                 ("n_w_clamp", C.c_uint32), ("n_e_sat", C.c_uint32), ("n_u_sat", C.c_uint32),
                 ("n_updates", C.c_uint32), ("w_q15", C.c_int32 * MAX_L)]
 

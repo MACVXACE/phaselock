@@ -54,3 +54,15 @@ def test_oracle_uses_the_kernel_lut_row_not_the_continuous_frequency():
         got = oracle.lut_index(dphi_q8 / 256.0, FS)
         assert abs(got - want) <= 0, (f, got, want)
         assert oracle.lut_bin_frequency(got) == K.F_LO + got * (K.F_HI - K.F_LO) / (K.LUT_N - 1)
+
+
+def test_oracle_y_noise_hook():
+    """F-4: y_noise=None or all-zero leaves the oracle unchanged; a nonzero perturbation of the AR-stage input changes its output."""
+    t = np.arange(12 * FS) / FS
+    x = np.round(900 * np.cos(2 * np.pi * 10.0 * t) + 100 * np.random.default_rng(5).standard_normal(len(t))).astype(np.int32)
+    cfg = K.design_config(phi_target=0)
+    a = oracle.run_oracle(x, cfg)
+    z = oracle.run_oracle(x, cfg, y_noise=np.zeros(len(x)))
+    n = oracle.run_oracle(x, cfg, y_noise=np.random.default_rng(1).uniform(-0.5, 0.5, len(x)))
+    assert np.array_equal(a["phase_act"], z["phase_act"]) and np.array_equal(a["amp"], z["amp"])
+    assert not np.array_equal(a["phase_act"], n["phase_act"])

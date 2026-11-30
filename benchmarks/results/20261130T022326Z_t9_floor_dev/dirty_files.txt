@@ -1,0 +1,31 @@
+M Makefile
+ M benchmarks/bench_kernel.c
+ M benchmarks/run_kernel_bench.py
+ M benchmarks/run_t9.py
+ M src/kernel/phaselock.h
+ M src/kernel/pl_ar.c
+ M src/kernel/pl_kernel.c
+ M src/py/phaselock/data.py
+ M src/py/phaselock/kernel.py
+ M src/py/phaselock/oracle.py
+ M src/py/phaselock/pipeline.py
+ M tests/c/test_kernel.c
+ M tests/c/test_stages.c
+ M tests/kernel/test_kernel_py.py
+ M tests/kernel/test_oracle.py
+?? benchmarks/export_demo.py
+?? benchmarks/results/20261130T021319Z_da67c37_f11_dev_exploratory/
+?? benchmarks/results/20261130T021700Z_kernel_bench_real_frozen/
+?? benchmarks/results/20261130T021758Z_t13_t18_dev/
+?? benchmarks/run_f11.py
+?? benchmarks/run_t13_t18_dev.py
+?? benchmarks/run_t20_dev.py
+?? benchmarks/run_t9_floor.py
+?? src/py/phaselock/ar_yw.py
+?? src/py/phaselock/intmirror.py
+?? tests/golden/make_real_eeg_golden.py
+?? tests/golden/real_eeg_frozen_sub01.cfg.bin
+?? tests/golden/real_eeg_frozen_sub01.sha256
+?? tests/golden/real_eeg_sub01_s1_60s.in.i32
+?? tests/kernel/test_intmirror.py
+?? tests/test_f11_yw.py
