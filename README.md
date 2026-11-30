@@ -29,7 +29,7 @@ Source: `benchmarks/results/20261129T193734Z_bf4a88f_80db4f10_test_confirm/` (`a
 - Host timing only (MacBook Air M2). **No MCU measurement and no power figures.**
 - Most methods, PHASELOCK included, chose settings at the edge of their pre-registered tuning grids (`benchmarks/configs/frozen.json`). An edge optimum on development data does not bound test error, so the direction of any resulting bias is unknown.
 - No stimulation artifact or post-stimulus blanking is simulated (amplifier saturation and recovery after a real stimulus are untested).
-- PHASELOCK failed its original v0.3 fixed-point fidelity limits; they were amended before filing (`SPEC.md` §3.4, §14). Part of the registered justification for that amendment was wrong (amplitude-SNR floor); see `docs/OSF_ERRATUM_1.md` (**prepared, not yet filed on OSF**), which also corrects the bound table and a confidence-bound bug (no flag changed).
+- PHASELOCK failed its original v0.3 fixed-point fidelity limits; they were amended before filing (`SPEC.md` §3.4, §14). Part of the registered justification for that amendment was wrong (amplitude-SNR floor); see `docs/OSF_ERRATUM_1.md` (**submitted to OSF as a registration update on 2026-11-30; pending OSF approval**), which also corrects the bound table and a confidence-bound bug (no flag changed).
 - The DCD-RLS vs Yule-Walker ablation (F11) was run late, on development data only, exploratory: no accuracy claim for DCD-RLS (95% CI inside ±2°).
 - MATLAB-origin baselines are Python ports, not numerically validated against the originals.
 - The second dataset (MPI-LEMON) is a pre-declared post-v1.0 addendum; v1.0 is single-dataset.
@@ -64,4 +64,4 @@ Every data access is appended to `data/access_log.jsonl`. The held-out run refus
 - EEG: OpenNeuro **ds004148** v1.0.1 (Wang et al., *Sci. Data* 2022), **CC0**. Not redistributed here; fetched by the scripts.
 - c-ecHT: fetched from its repository at a pinned commit, BSD-3-Clause-style licence (`benchmarks/configs/vendor_pins.json`). Not vendored in git.
 - meegkit (ecHT), MNE, NumPy, SciPy: installed from PyPI under their own licences.
-- This repository's own licence: `[UNVERIFIED — NEEDS DATA: founder to choose]`.
+- This repository's own code and documents: **MIT** (`LICENSE`). Bundled fonts in `web/fonts/` (IBM Plex Sans and Mono): SIL Open Font License 1.1 (`web/fonts/OFL.txt`). Derived replay data in `web/data/` comes from one CC0 ds004148 subject (sub-36).

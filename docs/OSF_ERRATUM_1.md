@@ -1,6 +1,6 @@
 # OSF Erratum 1 — PHASELOCK (osf.io/4r79m)
 
-**Prepared:** 2026-11-30, for the founder to file as an update to the registration. Nothing here changes a hypothesis, the frozen configuration, or any confirmatory result.
+**Prepared:** 2026-11-30. **Submitted** by the founder as a transparent registration update on osf.io/4r79m on 2026-11-30 (pending OSF approval; update page: https://osf.io/4r79m/overview). Nothing here changes a hypothesis, the frozen configuration, or any confirmatory result.
 
 ## E1. T9 justification: the float-vs-float amplitude-SNR floor was misstated
 

@@ -148,7 +148,7 @@ export function gatingSvg(bench, W = 280, H = 148, fontPx = 12) {
       `<text x="${x(v)}" y="${H - 4}" class="tick" text-anchor="middle">${v}</text>`;
   }
   for (const [name, v, ly] of [["random", br.random, fontPx], ["oracle", br.oracle, 2 * fontPx + 4]]) {
-    const anchor = x(v) + 80 > W ? "end" : "start";
+    const anchor = x(v) + 3 + Math.ceil((name.length + 5) * 0.62 * fontPx) > W ? "end" : "start";   // label "name 00.0" must fit inside W
     s += `<line x1="${x(v)}" x2="${x(v)}" y1="${top - 4}" y2="${H - bottom}" class="bracket"/>` +
       `<text x="${x(v) + (anchor === "start" ? 3 : -3)}" y="${ly}" class="tick" text-anchor="${anchor}">${name} ` +
       `<tspan data-metric="bracket_${name}" data-source="${B}">${fmt(v, 1)}</tspan></text>`;
@@ -195,7 +195,7 @@ export function subjectTable(bench, baseline, replaySubject) {
     return `<tr${isReplay ? ' class="ours"' : ""}><th scope="row">${esc(r.subject)}${isReplay ? ' <span class="tag">REPLAYED</span>' : ""}</th>${cells}</tr>`;
   }).join("");
   return `<table><caption>Per-subject mean circular error in degrees, held-out S3, primary cell</caption><thead><tr><th scope="col">Subject</th>` +
-    `${bench.methods.map((m) => `<th scope="col">${esc(m)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
+    `${bench.methods.map((m) => `<th scope="col" class="mname">${esc(m)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 export function pairedStrip(bench, baseline, W = 520, H = 120) {
