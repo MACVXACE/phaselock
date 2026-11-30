@@ -22,7 +22,7 @@ Source: `benchmarks/results/20261129T193734Z_bf4a88f_80db4f10_test_confirm/` (`a
 
 **Descriptive findings that do not depend on which estimator wins** (same files):
 - **Gating, at matched yield (PHASELOCK lane only):** at the same trigger rate (yield ≈ 0.34), random gating gives 40.0°, the shared amplitude gate 31.8°, and an oracle gate that knows the true future amplitude 25.8°. The plain amplitude gate is 8.2° better than chance, with 6° of headroom left; both exceed the 2.1° spread among the top three estimators. Without matching, every method improves by 5.5–8.5° when gated, but the gate also roughly halves yield (c-ecHT 0.74 → 0.40), so that unmatched gain is not a fair comparison. Part of any gating gain may come from ground-truth phase being more reliable at high amplitude.
-- **Latency:** from 0 to 20 ms actuation latency, the six baselines lose 4.0–6.7° (c-ecHT 24.8° → 30.7°); yield is not matched across latencies. PHASELOCK alone gets *worse* at 0 ms than at 10 ms (33.97° vs 31.78°; rank 6 of 7 at 0 ms). All methods were tuned at 10 ms; the cause is not investigated. Actuation jitter of σ = 3 ms adds 1.2–2.0° at 10 ms (e.g. Burg-AR 26.96° → 28.99°).
+- **Latency:** from 0 to 20 ms actuation latency, the six baselines lose 4.0–6.7° (c-ecHT 24.8° → 30.7°); yield is not matched across latencies. PHASELOCK alone gets *worse* at 0 ms than at 10 ms (33.97° vs 31.78°; rank 6 of 7 at 0 ms). All methods were tuned at 10 ms; the cause is not investigated. Actuation jitter of σ = 3 ms adds 1.1–2.0° at 10 ms (e.g. Burg-AR 26.96° → 28.99°).
 
 ## Limitations (read before citing)
 - Awake, eyes-closed resting EEG only; **not sleep onset**. Open-loop replay: no stimulus, no evoked response.

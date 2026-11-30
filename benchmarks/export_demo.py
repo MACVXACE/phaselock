@@ -100,6 +100,17 @@ def leaderboard_from_rows(rows):
     return out
 
 
+def subject_rows(rows, subject):
+    """The replay subject's held-out per_subject.csv rows (primary channel, primary cell, D_act 10 ms, shared gate), per method."""
+    out = {}
+    for r in rows:
+        if r["subject"] == subject and r["channel"] == "primary" and r["cell"] == "primary":
+            out[r["method"]] = {"mean_abs_deg": fnum(r["mean_abs_deg"]), "n_fired": int(float(r["n_fired"])), "n": int(float(r["n"])),
+                                "bias_deg": fnum(r["bias_deg"]), "sd_deg": fnum(r["sd_deg"])}
+    assert sorted(out) == sorted(METHODS), subject
+    return out
+
+
 def build_benchmark(rows, subject_info):
     ar = json.loads((RESULTS / CONFIRM / "always_reported.json").read_text())
     meta = json.loads((RESULTS / CONFIRM / "meta.json").read_text())
@@ -123,9 +134,30 @@ def build_benchmark(rows, subject_info):
     # derived descriptive numbers used by the demo script (§7); computed here, never typed
     gain = [gating[m]["all_open"] - gating[m]["shared"] for m in METHODS]
     top3 = sorted(lb["d10_s0"][m]["mean_abs_deg"] for m in METHODS)[:3]
-    lat = [lb["d20_s0"][m]["mean_abs_deg"] - lb["d0_s0"][m]["mean_abs_deg"] for m in METHODS]
+    # latency cost over the SIX BASELINES ONLY: PHASELOCK alone gets worse at 0 ms, so it is excluded and reported separately
+    lat = [lb["d20_s0"][m]["mean_abs_deg"] - lb["d0_s0"][m]["mean_abs_deg"] for m in BASELINES]
+    jit = [lb["d10_s3"][m]["mean_abs_deg"] - lb["d10_s0"][m]["mean_abs_deg"] for m in METHODS]
+    pl_lb = lambda k: lb[k]["PHASELOCK"]["mean_abs_deg"]   # noqa: E731
+    matched_yield = float(np.mean([brackets["yield_random"], gating["PHASELOCK"]["yield_shared"], brackets["yield_oracle"]]))
+    yr = [gating[m]["yield_shared"] / gating[m]["yield_all_open"] for m in METHODS]
     derived = {"gating_gain_deg_min": min(gain), "gating_gain_deg_max": max(gain), "top3_spread_deg": top3[-1] - top3[0],
-               "latency_cost_0_to_20ms_deg_min": min(lat), "latency_cost_0_to_20ms_deg_max": max(lat)}
+               "latency_cost_0_to_20ms_deg_min": min(lat), "latency_cost_0_to_20ms_deg_max": max(lat),
+               "latency_cost_methods": BASELINES,
+               "phaselock_err_0ms_minus_10ms_deg": pl_lb("d0_s0") - pl_lb("d10_s0"),
+               "jitter_cost_10ms_deg_min": min(jit), "jitter_cost_10ms_deg_max": max(jit), "jitter_cost_methods": METHODS,
+               "matched_yield": matched_yield,
+               "amp_gate_vs_random_deg": brackets["random"] - gating["PHASELOCK"]["shared"],
+               "oracle_headroom_deg": gating["PHASELOCK"]["shared"] - brackets["oracle"],
+               "gating_yield_ratio_min": min(yr), "gating_yield_ratio_max": max(yr)}
+    # H1b scope (forehead proxy channel, S3): realised yield of PHASELOCK with its own conformal gate vs the shared gate
+    def yield_mean(cell):
+        v = [fnum(r["yield"]) for r in rows if r["channel"] == "forehead" and r["cell"] == cell and r["method"] == "PHASELOCK"]
+        assert len(v) == 40 and np.isfinite(v).all(), cell
+        return float(np.mean(v))
+    h1b_yield = {"channel": "forehead", "session": "S3", "own": yield_mean("own"), "shared": yield_mean("primary"), "n_subjects": 40}
+    frozen = json.loads((ROOT / "benchmarks" / "configs" / "frozen.json").read_text())
+    grid_edge = frozen["tuning"]["edge_of_grid"]
+    assert sorted(grid_edge) == sorted(METHODS)
     h = {}
     for k in ("H1a", "H1b"):
         s = hc[k]
@@ -141,7 +173,8 @@ def build_benchmark(rows, subject_info):
         "n_subjects": meta["n_subjects"], "dataset": "ds004148 v1.0.1", "session": "S3", "channel": "Oz - mean(TP9, TP10)",
         "methods": METHODS, "baselines": BASELINES, "d_acts_ms": list(D_ACTS_MS), "sigmas_ms": list(SIGMAS_MS),
         "leaderboard": lb, "gating": gating, "brackets": brackets, "derived": derived, "hypotheses": h,
-        "per_subject": per_subject,
+        "per_subject": per_subject, "h1b_yield": h1b_yield, "grid_edge": grid_edge,
+        "replay_subject": subject_info["chosen_subject"], "replay_subject_rows": subject_rows(rows, subject_info["chosen_subject"]),
         "replay_subject_choice": subject_info,
         "provenance": {
             "confirm_run_id": CONFIRM, "confirm_git_sha": meta["git_sha"], "config_sha256": meta["config_sha256"],
@@ -268,11 +301,24 @@ def build_replay(subject, split, rows, max_s=None):
     return manifest, blob
 
 
+KERNEL_HASH_RULE = "sha256 over, for each file of src/kernel/ in sorted name order: name, NUL, file bytes, NUL"
+
+
+def kernel_src_hash():
+    h = hashlib.sha256()
+    for f in sorted((ROOT / "src" / "kernel").iterdir()):
+        if f.is_file():
+            h.update(f.name.encode() + b"\0" + f.read_bytes() + b"\0")
+    return h.hexdigest()
+
+
 def build_info():
+    """Provenance of the shipped kernel: the WASM bytes and a hash of the C source they were built from. No git SHA is
+    shown in the UI: the commit that contains this file is one commit after the HEAD it could record."""
     wasm = ROOT / "build" / "phaselock.wasm"
     dirty = bool(git("status", "--porcelain", "--", "src/kernel"))
-    return {"git_sha": git("rev-parse", "HEAD"), "src_kernel_dirty": dirty,
-            "wasm_sha256": sha256_bytes(wasm.read_bytes()) if wasm.exists() else None}
+    return {"git_sha": git("rev-parse", "HEAD"), "src_kernel_dirty": dirty, "src_kernel_sha256": kernel_src_hash(),
+            "src_kernel_hash_rule": KERNEL_HASH_RULE, "wasm_sha256": sha256_bytes(wasm.read_bytes()) if wasm.exists() else None}
 
 
 def write_json(path, obj):

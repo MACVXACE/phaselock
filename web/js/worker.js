@@ -58,7 +58,7 @@ onmessage = async (e) => {
     case "pause": playing = false; break;
     case "speed": speed = m.speed; break;
     case "seek": head = Math.max(0, Math.min(m.sample, man.n_samples)); run(head); break;
-    case "latency": {   // new D_act: this lane is caught up (from its own checkpoint/state) to the play head, then streamed
+    case "latency": {   // new D_act: each D_act lane keeps its own kernel state; the selected lane continues from where it stopped, caught up to the play head, then streamed. Nothing is re-run.
       dAct = m.d; run(head); break;
     }
     case "restart": {   // deterministic re-run from sample 0

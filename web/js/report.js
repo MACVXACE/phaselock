@@ -10,6 +10,9 @@ export const SRC = {
   provenance: "data/benchmark.json#provenance",
   perSubject: "data/benchmark.json#per_subject",
   derived: "data/benchmark.json#derived",
+  h1bYield: "data/benchmark.json#h1b_yield",
+  gridEdge: "data/benchmark.json#grid_edge",
+  subjectRows: "data/benchmark.json#replay_subject_rows",
   replay: "data/replay.json",
 };
 
@@ -40,6 +43,13 @@ export function phaselockRank(bench, d, sigma) {
   return rows ? rows.find((r) => r.method === "PHASELOCK").rank : null;
 }
 
+/** Grid-edge mark (text, not colour): methods with at least one tuned parameter at the edge of its pre-registered grid (frozen.json). */
+export function edgeMark(bench, method) {
+  const e = (bench.grid_edge || {})[method] || [];
+  if (!e.length) return "";
+  return ` <span class="edge" title="tuned at a grid edge: ${esc(e.join(", "))}">&dagger;<span class="visually-hidden"> tuned at a tuning-grid edge: ${esc(e.join(", "))}</span></span>`;
+}
+
 export function leaderboardBody(bench, d, sigma) {
   const rows = rankRows(bench, d, sigma);
   const S = SRC.leaderboard;
@@ -51,12 +61,14 @@ export function leaderboardBody(bench, d, sigma) {
     // PHASELOCK is one row at its measured rank: marked by a text tag and a left rule, never by position or colour alone.
     return `<tr${ours ? ' class="ours"' : ""}>` +
       `<td>${num(`rank_${r.method}`, S, String(r.rank))}</td>` +
-      `<th scope="row">${esc(r.method)}${ours ? ' <span class="tag">THIS REPO</span>' : ""}</th>` +
+      `<th scope="row">${esc(r.method)}${ours ? ' <span class="tag">OURS</span>' : ""}${edgeMark(bench, r.method)}</th>` +
       `<td>${num(`err_${r.method}`, S, fmt(r.mean_abs_deg, 2))}</td>` +
       `<td>${num(`yield_${r.method}`, S, fmt(r.yield, 3))}</td>` +
       `<td>${num(`wrong_half_${r.method}`, S, pct(r.wrong_half_rate, 1))}</td></tr>`;
   }).join("");
 }
+
+export const INTERVAL = "95% interval (one-sided 97.5% bounds)";
 
 /** Interval phrase from the HL bounds of a contrast whose positive side is "PHASELOCK better". */
 export function boundsWords(lcb, ucb, unit, S, tag) {
@@ -67,7 +79,7 @@ export function boundsWords(lcb, ucb, unit, S, tag) {
 }
 
 /** H1a / H1b result line with the sign in words. h = benchmark.hypotheses[id] (corrected bounds). */
-export function h1Line(id, h) {
+export function h1Line(id, h, h1bYield) {
   const S = SRC.hypotheses, t = id.toLowerCase();
   const dir = h.hl < 0 ? "worse" : h.hl > 0 ? "better" : "no different";
   const u = h.unit === "deg" ? "°" : " pp";
@@ -76,14 +88,16 @@ export function h1Line(id, h) {
   const k = `${num(`${t}_n_positive`, S, String(h.n_positive))} of ${num(`${t}_n`, S, String(h.n))}`;
   if (id === "H1a") {
     return `<span class="h1id">H1a</span> ${flag} PHASELOCK ${num("h1a_hl", S, fmt(Math.abs(h.hl), 1))}${u} ${dir} than c-ecHT ` +
-      `(HL estimate; 97.5% bounds ${bounds}). PHASELOCK better on ${k} subjects.`;
+      `(HL estimate; ${INTERVAL} ${bounds}). PHASELOCK better on ${k} subjects.`;
   }
-  return `<span class="h1id">H1b</span> ${flag} PHASELOCK own conformal gate: wrong-half-cycle rate ${num("h1b_hl", S, fmt(Math.abs(h.hl), 1))}${u} ` +
-    `${dir} than the shared amplitude gate (97.5% bounds ${bounds}). Own gate better on ${k} subjects.`;
+  const y = h1bYield ? ` S3 yield, own gate ${num("h1b_yield_own", SRC.h1bYield, fmt(h1bYield.own, 3))} vs shared gate ${num("h1b_yield_shared", SRC.h1bYield, fmt(h1bYield.shared, 3))}.` : "";
+  return `<span class="h1id">H1b</span> ${flag} PHASELOCK own conformal gate (forehead proxy channel, matched S1 trigger count): wrong-half-cycle rate ${num("h1b_hl", S, fmt(Math.abs(h.hl), 1))}${u} ` +
+    `${dir} than the shared amplitude gate (${INTERVAL} ${bounds}). Own gate better on ${k} subjects.${y}`;
 }
 
 export function plainText(html) {
-  return html.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+  const ent = { deg: "°", ndash: "–", middot: "·", asymp: "≈", rarr: "→", sigma: "σ", dagger: "†", "#9675": "○", "#9632": "■" };
+  return html.replace(/<\/p>/g, " ").replace(/<[^>]*>/g, "").replace(/&(deg|ndash|middot|asymp|rarr|sigma|dagger|#9675|#9632);/g, (_, k) => ent[k]).replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
 }
 
 export function provenanceFooter(bench) {
@@ -92,40 +106,52 @@ export function provenanceFooter(bench) {
     `git <span class="mono" data-metric="confirm_git_sha" data-source="${S}">${esc(p.confirm_git_sha.slice(0, 7))}</span> ` +
     `config <span class="mono" data-metric="config_sha" data-source="${S}">${esc(p.config_sha256.slice(0, 8))}</span> ` +
     `OSF <span class="mono" data-metric="osf_id" data-source="${S}">${esc(p.osf_id)}</span>; ` +
-    `bounds: <span class="mono">${esc(p.recompute_run_id)}</span>`;
+    `interval bounds: <span class="mono">${esc(p.recompute_run_id)}</span>`;
 }
 
+/** Leaderboard footnotes. The latency/jitter data-metrics live in latencyLine; the PHASELOCK 0 ms caveat appears only when the data show it. */
 export function footnotes(bench) {
-  const c = bench.provenance.cecht_commit;
-  return [
-    "PHASELOCK was tuned at 10 ms.",
+  const c = bench.provenance.cecht_commit, d = bench.derived;
+  const out = [
     "Burg-AR: reimplementation from paper text.",
     `c-ecHT: official code, commit ${esc(String(c).slice(0, 7))}.`,
-    "Several baselines sit at tuning-grid edges: their rankings are lower bounds.",
+    "&dagger; Most methods, PHASELOCK included, sit at tuning-grid edges; direction of any bias unknown.",
     "Yield is realised, not matched.",
+    "No stimulation artifact or blanking simulated.",
   ];
+  if (d.phaselock_err_0ms_minus_10ms_deg > 0) out.splice(2, 0, "PHASELOCK alone gets worse at 0 ms; all methods were tuned at 10 ms; cause not investigated.");
+  return out;
 }
 
-// ---------------- gating effect (SVG dot-pair) ----------------
-export function gatingSvg(bench, W = 280, H = 148) {
+/** Latency and jitter costs as data-metrics, shown next to the D_act selector. Six baselines only; PHASELOCK is reported separately. */
+export function latencyLine(bench) {
+  const d = bench.derived, S = SRC.derived;
+  return `Six baselines, 0 to 20 ms: ${num("latency_cost_min", S, "+" + fmt(d.latency_cost_0_to_20ms_deg_min, 1))}&ndash;` +
+    `${num("latency_cost_max", S, fmt(d.latency_cost_0_to_20ms_deg_max, 1))}&deg; error, yield not matched. ` +
+    `Jitter &sigma; 3 ms at 10 ms: ${num("jitter_cost_min", S, "+" + fmt(d.jitter_cost_10ms_deg_min, 1))}&ndash;` +
+    `${num("jitter_cost_max", S, fmt(d.jitter_cost_10ms_deg_max, 1))}&deg; (all methods).`;
+}
+
+// ---------------- gating effect (SVG dot-pair + words) ----------------
+export function gatingSvg(bench, W = 280, H = 148, fontPx = 12) {
   const g = bench.gating, S = SRC.gating, B = SRC.brackets, br = bench.brackets;
   const methods = bench.methods.slice().sort((a, b) => g[a].shared - g[b].shared);
   const all = methods.flatMap((m) => [g[m].all_open, g[m].shared]).concat([br.random, br.oracle]);
   const lo = Math.floor(Math.min(...all) / 5) * 5, hi = Math.ceil(Math.max(...all) / 5) * 5;
-  const left = 96, right = W - 8, top = 34, rowH = (H - top - 14) / methods.length;
+  const left = Math.round(8 * fontPx), right = W - 8, top = 2 * fontPx + 10, bottom = 8 + fontPx, rowH = (H - top - bottom) / methods.length;
   const x = (v) => left + ((v - lo) / (hi - lo)) * (right - left);
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-labelledby="gating-title gating-desc">` +
     `<title id="gating-title">Gating effect: error with all-open gate versus shared amplitude gate, per method</title>` +
     `<desc id="gating-desc">${esc(methods.map((m) => `${m} ${fmt(g[m].all_open, 1)} to ${fmt(g[m].shared, 1)} degrees`).join("; "))}</desc>`;
   for (let v = lo; v <= hi; v += 5) {
-    s += `<line x1="${x(v)}" x2="${x(v)}" y1="${top - 4}" y2="${H - 14}" class="gridline"/>` +
-      `<text x="${x(v)}" y="${H - 2}" class="tick" text-anchor="middle">${v}</text>`;
+    s += `<line x1="${x(v)}" x2="${x(v)}" y1="${top - 4}" y2="${H - bottom}" class="gridline"/>` +
+      `<text x="${x(v)}" y="${H - 4}" class="tick" text-anchor="middle">${v}</text>`;
   }
-  for (const [name, v, ly] of [["random", br.random, 12], ["oracle", br.oracle, 26]]) {
+  for (const [name, v, ly] of [["random", br.random, fontPx], ["oracle", br.oracle, 2 * fontPx + 4]]) {
     const anchor = x(v) + 80 > W ? "end" : "start";
-    s += `<line x1="${x(v)}" x2="${x(v)}" y1="${top - 4}" y2="${H - 14}" class="bracket"/>` +
+    s += `<line x1="${x(v)}" x2="${x(v)}" y1="${top - 4}" y2="${H - bottom}" class="bracket"/>` +
       `<text x="${x(v) + (anchor === "start" ? 3 : -3)}" y="${ly}" class="tick" text-anchor="${anchor}">${name} ` +
-      `<tspan data-metric="bracket_${name.split(" ")[0]}" data-source="${B}">${fmt(v, 1)}</tspan></text>`;
+      `<tspan data-metric="bracket_${name}" data-source="${B}">${fmt(v, 1)}</tspan></text>`;
   }
   methods.forEach((m, i) => {
     const y = top + rowH * (i + 0.5);
@@ -135,6 +161,20 @@ export function gatingSvg(bench, W = 280, H = 148) {
       `<rect x="${x(g[m].shared) - 4}" y="${y - 4}" width="8" height="8" class="shared-dot"><title>${esc(m)} shared ${fmt(g[m].shared, 1)}</title></rect>`;
   });
   return s + "</svg>";
+}
+
+/** Words under the gating chart: yield cost, bracket labels at matched yield, the matched-yield statement, and the marker legend. */
+export function gatingNotes(bench) {
+  const d = bench.derived, br = bench.brackets, g = bench.gating, S = SRC.derived, G = SRC.gating, B = SRC.brackets;
+  const ref = bench.methods.includes("c-ecHT") ? "c-ecHT" : bench.methods[0];
+  return `<p class="note">Held-out, D_act 10 ms, yield not matched: gating lowers error by ${num("gate_gain_min", S, fmt(d.gating_gain_deg_min, 1))}&ndash;${num("gate_gain_max", S, fmt(d.gating_gain_deg_max, 1))}&deg; ` +
+    `but also cuts yield (${esc(ref)} ${num("yield_open_ref", G, fmt(g[ref].yield_all_open, 2))} &rarr; ${num("yield_shared_ref", G, fmt(g[ref].yield_shared, 2))}).</p>` +
+    `<p class="note">${esc(br.method)} &middot; matched yield &asymp;${num("matched_yield", S, fmt(d.matched_yield, 2))}: random ${num("br_random", B, fmt(br.random, 1))}&deg; / ` +
+    `amplitude gate ${num("br_gate", G, fmt(g[br.method].shared, 1))}&deg; / oracle ${num("br_oracle", B, fmt(br.oracle, 1))}&deg;. ` +
+    `Oracle = gate knowing the true future amplitude.</p>` +
+    `<p class="note">At matched yield the amplitude gate is ${num("amp_vs_random", S, fmt(d.amp_gate_vs_random_deg, 1))}&deg; better than chance, with ` +
+    `${num("oracle_headroom", S, fmt(d.oracle_headroom_deg, 1))}&deg; oracle headroom; both exceed the ${num("top3_spread", S, fmt(d.top3_spread_deg, 1))}&deg; spread among the top three estimators.</p>` +
+    `<p class="note legend"><span aria-hidden="true">&#9675;</span> open circle = all-open &middot; <span aria-hidden="true">&#9632;</span> filled square = shared gate &middot; dotted line = ${esc(br.method)} bracket at matched yield</p>`;
 }
 
 export function gatingTable(bench) {
