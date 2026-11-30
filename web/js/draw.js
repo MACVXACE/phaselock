@@ -1,8 +1,9 @@
-// Canvas 2D renderers: scope (10 s sweep with a 2 px erase bar) and trigger raster. Colours come from the CSS tokens.
+// Canvas 2D renderers: scope (2 s sweep with a 2 px erase bar; DESIGN v0.3 §5) and trigger raster. Colours come from the CSS tokens.
 import { FIRE, ABS_WARMUP, ABS_GATE, OFFSET_BIT } from "./core.js";
 import { BINS } from "./circ.js";
 
-const WIN_S = 10, AHEAD_S = 0.2;           // sweep length; blank/forecast span ahead of the erase bar
+const WIN_S = 2, AHEAD_S = 0.2;           // 2 s: ~20 alpha cycles across the scope, so phase is readable (10 s drew a solid band)
+const label = (g, txt, x, y, bg) => { const m = g.measureText(txt); const f = g.fillStyle; g.fillStyle = bg; g.fillRect(x - 2, y - 11, m.width + 4, 14); g.fillStyle = f; g.fillText(txt, x, y); };           // sweep length; blank/forecast span ahead of the erase bar
 const tokens = (names) => Object.fromEntries(names.map((n) => [n, getComputedStyle(document.documentElement).getPropertyValue(`--${n}`).trim()]));
 
 export function setupCanvas(canvas) {
@@ -125,11 +126,11 @@ export class Scope {
     g.fillStyle = T["text-muted"]; g.strokeStyle = T["text-muted"]; g.lineWidth = 1;
     const barPx = (s.barUv / (2 * s.rawRefUv)) * (rawH - 8);
     g.beginPath(); g.moveTo(8.5, rawH - 8 - barPx); g.lineTo(8.5, rawH - 8); g.stroke();
-    g.fillText(`${s.barUv} µV`, 14, rawH - 8);
+    label(g, `${s.barUv} µV`, 14, rawH - 8, T.surface);
     g.fillText("RAW", Math.min(w - 40, xc + 8), fpx + 2);
     g.fillStyle = T["trace-ours"]; g.fillText("PL", Math.min(w - 24, xc + 8), bpMid - bpHalf + 6);
     g.fillStyle = T["text-muted"];
-    for (let k = 0; k < 10; k++) g.fillText(`${k} s`, (k / 10) * w + 4, h - 4);
+    for (let k = 0; k < WIN_S * 2; k++) label(g, `${(k / 2).toFixed(1)} s`, (k / (WIN_S * 2)) * w + 4, h - 4, T.surface);
     return { w, h };
   }
 }
