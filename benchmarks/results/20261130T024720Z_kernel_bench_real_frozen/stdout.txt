@@ -1,0 +1,12 @@
+{
+  "label": "host timing: MacBook Air Apple M2 (NOT MCU)",
+  "timer_tick_us": 0.0417,
+  "sizeof_pl_state_t": 2560,
+  "input": "real dev EEG (ds004148 S1 primary, concatenated per subject, pl_init per subject)", "n_segments": 20, "n_samples": 3000000, "n_fire_decisions": 39025,
+  "cfg": {"fs_in": 500, "D": 2, "L": 16, "P": 9, "Nu": 4, "Mb": 15, "k": 3, "n_sos": 1},
+  "per_sample": {"n": 3000000, "p50_us": 0.5417, "p95_us": 0.7500, "p99_us": 0.7917, "max_us": 56.2083},
+  "gate_step_per_call_tick_limited": {"n": 3000000, "p50_us": 0.0000, "p95_us": 0.0417, "p99_us": 0.0417, "max_us": 32.1667},
+  "gate_step_batched_1000_per_call": {"n": 3000, "p50_us": 0.0038, "p95_us": 0.0079, "p99_us": 0.0093, "max_us": 0.0122},
+  "per_10ms_block_5_samples": {"n": 600000, "p50_us": 1.7500, "p95_us": 2.2917, "p99_us": 2.3333, "max_us": 74.0000},
+  "per_10ms_block_incl_gate": {"n": 600000, "p50_us": 1.7500, "p95_us": 2.3333, "p99_us": 2.3750, "max_us": 74.0417}
+}
