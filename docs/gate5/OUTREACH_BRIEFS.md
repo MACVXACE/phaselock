@@ -1,6 +1,6 @@
 # Outreach briefs (Gate 5)
 
-**Status:** revised after the final jury, 2026-11-30. **Nothing here has been sent, and nothing should be sent before decisions G5-1, G5-2, G5-3 and G5-4 (below).** No company, person or job title is named: every fit is a segment hypothesis marked `[UNVERIFIED — NEEDS DATA]` until the founder confirms a named target and a dated, sourced reason to contact them.
+**Status:** revised after the final jury, 2026-11-30. **Nothing here has been sent.** Decisions G5-1…G5-6 were recorded by the founder on 2026-12-02 (below). No outreach may request or accept a recording or code until the G5-2 data-handling terms exist. No company, person or job title is named: every fit is a segment hypothesis marked `[UNVERIFIED — NEEDS DATA]` until the founder confirms a named target and a dated, sourced reason to contact them.
 
 **Positioning (VC juror's recommendation, approved by the founder):** a pre-registered test bench and latency-budgeting service for causal phase-triggering, built by authors who lost on it. **Not** a better estimator.
 
@@ -56,7 +56,17 @@
 
 ---
 
-## Open decisions for the founder
+## Founder decisions (2026-12-02)
+| # | Decision |
+|---|---|
+| G5-1 | Option (a): the submitter's own recording, scored descriptively. A confirmatory comparison only under a new registration made before the evaluation subjects are named (option c). |
+| G5-2 | Deferred. Accept no third-party recordings or code until written data-handling terms exist. |
+| G5-3 | Contact line: https://github.com/MACVXACE/phaselock/issues (no personal email). Named targets: none yet; the founder supplies them. |
+| G5-4 | Deferred to after v1.0. Until an intake path exists, the offer stays a bespoke, descriptive scoring run. |
+| G5-5 | Publish aggregate counts of every scoring run and its outcome. |
+| G5-6 | Success: one c-ecHT author reply or one recording received within 4 weeks of the initial send; otherwise reposition. |
+
+## Decision options as drafted before the founder's choice
 - **G5-1 What a submitted method is scored on.** The 40-subject held-out set is spent, and every dataset in play (ds004148, MPI-LEMON) is public, so an outside author could have developed on it.
   - (a) Their own recording, scored with the same offline ground truth. Descriptive. The protocol uses a calibration session and a separate scoring session per subject; a single-session variant must be defined.
   - (b) The 20 development subjects. Descriptive; the submitter must be held to the same development-only tuning.

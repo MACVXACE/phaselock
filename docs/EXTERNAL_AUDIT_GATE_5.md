@@ -1,7 +1,7 @@
 # External Audit Packet — Gate 5 (demo choreography, one-pager, outreach briefs)
 
 **Date:** 2026-11-30
-**Status:** awaiting founder review. **Nothing has been sent to anyone.**
+**Status:** **APPROVED** by the founder on 2026-12-02 (§6). **Nothing has been sent to anyone.**
 **Repo state:** commit `765aa2c` (jury reviewed `ce7acf1`; fix pass at `765aa2c`, not re-reviewed).
 **Context:** the pre-registered held-out run lost H1a and H1b (OSF osf.io/4r79m; erratum 1 submitted 2026-11-30, pending OSF approval). The founder approved Gate 4 and Gate 5 together on 2026-11-30, with the VC juror's framing: a pre-registered test bench, not a better estimator (`docs/GATE_LOG.md`).
 
@@ -105,3 +105,24 @@ These are not done:
 - **What the orchestrator did and did not see of the OSF erratum.** The orchestrator prepared the justification text and copied it to the founder's clipboard. The founder filled in and submitted the OSF form in their own browser. The orchestrator did not see the submitted form, and automated no browser session on OSF.
 - **What the critique sub-agents accessed.** The design-critique sub-agents were read-only, visited only the local server, and wrote screenshots only to the scratchpad and the git-ignored `.playwright-mcp/` folder.
 - **No external contact.** No outreach was sent, no company or person was researched, and nothing was posted.
+
+## 6. Founder sign-off (2026-12-02)
+
+Every open item in §4.2–§4.4 is closed or explicitly waived. No kernel, method, gate, frozen configuration or result file changed; no test data were read.
+
+| # | Item | Decision |
+|---|---|---|
+| 1 | Jury re-review of fix pass `765aa2c` | Waived (as at Gate 4); the copy test enforces the fixes |
+| 2 | G5-1 | Submitter's own recording, descriptive; confirmatory only under a new registration made before evaluation subjects are named |
+| 3 | G5-2 | Deferred; accept no third-party recordings or code until written data-handling terms exist |
+| 4 | G5-3 | Contact line https://github.com/MACVXACE/phaselock/issues in the one-pager (no personal email); named targets supplied later by the founder |
+| 5 | G5-4 | Deferred to after v1.0; the offer stays a bespoke, descriptive scoring run |
+| 6 | G5-5 | Publish aggregate counts of every scoring run and its outcome |
+| 7 | G5-6 | One c-ecHT author reply or one recording within 4 weeks of the initial send, otherwise reposition |
+| 8 | Rehearsal video and script timing on the real laptop and projector | Waived for sign-off; a founder task before Demo Day |
+| 9 | OSF erratum approval | Tracked follow-up (external); all copy says "submitted, pending" until then |
+| 10 | §4.3 design items | Waived for v1.0 |
+| 11 | §4.4 64-bit divides, op-count reconciliation | Waived for v1.0 (kernel frozen); listed as open in README Limitations |
+| 12 | §4.4 web-test and T9/T14/T15/T16 in `make check` | Waived; `make check-all` runs T9 and the whole pytest suite, `make web-test` the web tests, as the README states |
+| 13 | README still said "leakage-locked" (banned in fix 9; the copy test scans only `docs/gate5/`) | Fixed: "pre-registered" |
+| 14 | README headline cited 4r79m without the erratum status (fix 8) | Fixed: erratum status added to the sentence |
