@@ -35,4 +35,4 @@ Send us **a recording** or **your method**, and we will build a scoring run for 
 - MATLAB-origin baselines are Python ports, not numerically validated against the originals. Most methods, ours included, chose settings at the edge of their tuning grids; the direction of any bias is unknown.
 - A second dataset (MPI-LEMON) is a pre-declared addendum and has not been run.
 
-**Code:** MIT licence. **Data:** ds004148 v1.0.1 (Wang et al., *Sci. Data* 2022), CC0. **Contact:** `[UNVERIFIED — NEEDS DATA: founder to supply contact line and repository URL]`.
+**Code:** MIT licence. **Data:** ds004148 v1.0.1 (Wang et al., *Sci. Data* 2022), CC0. **Repository and contact:** https://github.com/MACVXACE/phaselock (questions and requests: https://github.com/MACVXACE/phaselock/issues).
