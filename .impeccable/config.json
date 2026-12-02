@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "web/index.html"
+        ],
+        "createdAt": "2026-11-30T11:02:14.375Z",
+        "reason": "founder brief 2026-11-30 (user confirmed in the pasted brief): 'Warm alabaster canvas (#F5F4EF)' is pinned for projector readability"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "web/index.html"
+        ],
+        "createdAt": "2026-11-30T11:18:31.820Z",
+        "reason": "orchestrator triage with rendered-scan evidence (critique pass 1, Assessment B): the only located instance is #gate-seg, a segmented toggle (role=group, aria-pressed), not a content card"
+      }
+    ]
+  }
+}

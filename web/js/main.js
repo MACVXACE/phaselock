@@ -1,14 +1,16 @@
-// Workbench UI. BENCHMARK panels read data/benchmark.json; LIVE REPLAY panels are fed by the WASM kernel in worker.js.
-// Same-origin files only. No mock data: if a file is missing the page says so and shows nothing in its place.
-import { OSF_ERRATUM, SRC, DASH, fmt, num, rankRows, phaselockRank, leaderboardBody, h1Line, provenanceFooter, footnotes, latencyLine,
-  gatingSvg, gatingNotes, gatingTable, subjectTable, pairedStrip } from "./report.js";
+// Workbench UI (DESIGN.md v0.4). BENCHMARK panels read data/benchmark.json (+ data/pairwise.json for tie marks); LIVE REPLAY
+// panels are fed by the WASM kernel in worker.js. Same-origin files only. No mock data: if a file is missing the page says so and
+// shows nothing in its place. The replay starts on load at 1x (add ?autoplay=0 to open paused).
+import { SRC, DASH, fmt, num, rankRows, phaselockRank, leaderboardBody, h1Line, provenanceFooter, footnotes, latencyLine,
+  gatingSvg, gatingNotes, gatingTable, subjectTable, pairedStrip, osfTag, lbAxis, ties, tieNote, verdictCard, gatingMeter, provenanceRows, PRIMARY,
+  leaderboardNote, sourceOrigin, sourceList } from "./report.js";
 import { sliceReplay, ABS_WARMUP, SAT } from "./core.js";
-import { Scope, Raster, rosePath, roseOutline, reasonText } from "./draw.js";
+import { Scope, Raster, Rose, reasonText } from "./draw.js";
 import { RoseAcc, MIN_N } from "./circ.js";
 
-// ---- instrumentation for the QA harness: fps, frames, samples processed, console errors ----
+// ---- instrumentation for the QA harness: fps, frames, samples processed, console errors, time to the live frame ----
 const stats = { fps: 0, fpsMin: null, frames: 0, samples: 0, consoleErrors: 0, longFrames: 0, frameMsMax: 0, ready: false, cursor: 0,
-  playing: false, speed: 1, metricsWithoutSource: 0, reducedMotion: false };
+  playing: false, speed: 1, metricsWithoutSource: 0, reducedMotion: false, liveFrameMs: null };
 window.__plStats = stats;
 {
   const ce = console.error.bind(console);
@@ -18,9 +20,10 @@ window.__plStats = stats;
 }
 
 const $ = (id) => document.getElementById(id);
+const NUM_SEL = "#main [data-metric], #header [data-metric]";   // every number on the main view (each carries a data-source)
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const params = new URLSearchParams(location.search);
-const AUTOPLAY = params.get("autoplay") === "1";
+const AUTOPLAY = params.get("autoplay") !== "0";
 const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 stats.reducedMotion = reduced.matches;
 reduced.addEventListener("change", () => { stats.reducedMotion = reduced.matches; });
@@ -32,16 +35,19 @@ async function getJson(path) {
 }
 
 const S = { dAct: 10, sigma: 0, gate: "shared", baseIdx: 0, playing: false, speed: 1, cursor: 0, head: { head: 0, t: 0 }, ready: false };
-const SPEEDS = [1, 4, 8];
-// Autoplay starts where scoring starts (valid_start) plus a pre-roll: triggers are scored from valid_start, so at valid_start itself the
-// rose has n = 0 until a trigger is scored (measured about 1 s or more). 20 s in, both lanes hold n >= 20 (MIN_N) from the opening frame.
-const AUTOPLAY_PREROLL_S = 20;
-const autoStart = () => Math.min(man.valid_start + AUTOPLAY_PREROLL_S * man.fs, man.valid_end - 1);
-let bench, man, data, build, worker, scope, raster;
+const SPEEDS = [1, 8];
+// Replay starts where scoring starts (valid_start) plus a pre-roll: triggers are scored from valid_start, so at valid_start itself the
+// rose has n = 0 until a trigger is scored. 20 s in, both lanes hold n >= 20 (MIN_N) from the opening frame.
+const PREROLL_S = 20;
+const autoStart = () => Math.min(man.valid_start + PREROLL_S * man.fs, man.valid_end - 1);
+let bench, man, data, build, pairwise, worker, scope, raster, rose;
 const lanes = {};                    // d -> main-thread copies of the worker's per-sample outputs
 const roseAcc = { pl: new RoseAcc(), bl: new RoseAcc() };
-let roseKey = "", ampSum = 0, ampN = 0;
+let roseKey = "";
 const sat = {};                      // d -> samples flagged PL_SAT by the kernel (clamp / saturation diagnostic)
+const fade = { scope: null, raster: null };   // crossfades on a latency or gate change: {from, t0}
+const FADE_MS = 280;
+const motion = () => !reduced.matches;
 
 function announce(text) {            // polite live region, at most once per 5 s
   const el = $("live"), now = performance.now();
@@ -65,168 +71,412 @@ function onChunk(m) {
     L.avail = m.end;
   }
   stats.samples = m.processed;
-  if (m.d === S.dAct) {
-    for (let i = 0; i < m.amp.length; i++) if (!(m.kflags[i] & ABS_WARMUP) && m.amp[i] > 0) { ampSum += m.amp[i]; ampN++; }
-  }
+  if (L.avail - (L.refAt || 0) >= 2500 || !L.ampRef) updateAmpRef(L);
 }
 
-function baseline() { return man.baselines[S.baseIdx]; }
-function plBytes() { const L = lanes[S.dAct]; return L ? (S.gate === "shared" ? L.gshared : L.gopen) : new Uint8Array(0); }
+/** Display scale for the PL trace, per latency lane: the 99.9th percentile of the kernel amplitude seen so far (every 3rd valid
+ *  sample), so peaks almost never clip. Each latency has its own kernel state, so each lane keeps its own reference. */
+function updateAmpRef(L) {
+  const v = [];
+  for (let i = 0; i < L.avail; i += 3) if (!(L.kflags[i] & ABS_WARMUP) && L.amp[i] > 0) v.push(L.amp[i]);
+  if (v.length < 50) return;
+  v.sort((a, b) => a - b);
+  L.ampRef = v[Math.min(v.length - 1, Math.floor(0.999 * v.length))];
+  L.refAt = L.avail;
+}
+
+function baseline() { return bench.baselines[S.baseIdx]; }   // same order as replay.json (checked); the benchmark renders without the replay
+function plBytesFor(d, gate) { const L = lanes[d]; return L ? (gate === "shared" ? L.gshared : L.gopen) : new Uint8Array(0); }
+function plBytes() { return plBytesFor(S.dAct, S.gate); }
 function blBytes() { return data.lane[`${baseline()}|${S.dAct}|${S.gate}`]; }
-const dTotSamples = () => man.configs[`d${S.dAct}`].d_tot_samples;
+const dTotSamples = (d = S.dAct) => man.configs[`d${d}`].d_tot_samples;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 // ---------------- static renders ----------------
+function renderBenchHeader() {
+  $("hdr-osf").innerHTML = osfTag(bench);
+  $("prov-list").innerHTML = provenanceRows(bench, build, man);
+  $("lb-class").innerHTML = `BENCHMARK &middot; ${num("n_subjects", SRC.provenance, String(bench.n_subjects))} subjects`;
+  $("lb-axis").insertAdjacentHTML("beforeend", lbAxis(bench));
+}
 function renderHeader() {
-  const src = SRC.replay;
-  $("hdr-replay").innerHTML = `${bench.dataset.split(" ")[0]} &middot; ${man.subject} &middot; ${man.session} &middot; Oz &minus; mean(TP9, TP10)`;
-  const k = build && build.wasm_sha256 ? build.wasm_sha256.slice(0, 8) : DASH;
-  const g = build && build.src_kernel_sha256 ? build.src_kernel_sha256.slice(0, 8) : DASH;
-  const P = bench.provenance;
-  $("hdr-prov").innerHTML = `fs ${num("fs_hz", src, String(man.fs))} Hz &middot; kernel sha256 wasm ${num("kernel_wasm_sha", "data/build.json", k)} ` +
-    `src ${num("kernel_src_sha", "data/build.json", g)}${build && build.src_kernel_dirty ? " (src/kernel modified)" : ""} &middot; ` +
-    `OSF ${num("osf_id", SRC.provenance, P.osf_id)} (${OSF_ERRATUM}) &middot; run ${num("run_id", SRC.provenance, P.confirm_run_id)} &middot; HOST timing`;
-  $("scope-sub").textContent = `${man.subject} · ${man.session}`;
-  $("lb-class").innerHTML = `BENCHMARK &middot; held-out &middot; ${num("n_subjects", SRC.provenance, String(bench.n_subjects))} subjects`;
-  $("gate-class").textContent = "BENCHMARK";
-  $("scope-note").textContent = "Raw EEG as fed to the kernel. PL trace: reconstructed from kernel amplitude and phase. Dotted: a sinusoid at the tracked frequency, not the AR forecast.";
-  $("rose-note").textContent = `${man.subject} only. 0\u00B0 = trough. Grey: n < ${MIN_N}. Held-out: whole S3 session, 10 ms, shared gate.`;
+  $("prov-list").innerHTML = provenanceRows(bench, build, man);
+  $("replay-rule").innerHTML = `Replay subject ${esc(man.subject)}, chosen by rule: ${esc(bench.replay_subject_choice.rule)}`;
+  $("scope-sub").textContent = `· ${man.subject} · ${man.session}`;
+  $("rose-note").textContent = `${man.subject} only. 0° = trough. Grey: n < ${MIN_N}. Held-out row: whole S3 session, 10 ms, shared gate. ` +
+    "Scope: raw EEG as fed to the kernel; PHASELOCK trace reconstructed from kernel amplitude and phase. Dotted: a sinusoid at the tracked frequency, not the AR forecast.";
+  $("tl-dur").textContent = mmss(man.n_samples / man.fs);
 }
 
-function renderLeaderboard() {
-  const rows = rankRows(bench, S.dAct, S.sigma);
-  $("lb-body").innerHTML = leaderboardBody(bench, S.dAct, S.sigma);
-  const rank = phaselockRank(bench, S.dAct, S.sigma);
-  $("hl-rank").textContent = rank === null ? DASH : String(rank);
-  $("hl-of").textContent = String(bench.methods.length);
-  $("hl-label").textContent = rows ? `rank at D_act ${S.dAct} ms, σ ${S.sigma} ms` : `no benchmark cell at D_act ${S.dAct} ms, σ ${S.sigma} ms`;
-  $("lat-line").innerHTML = latencyLine(bench);
+function renderStatic() {   // BENCHMARK text that does not depend on the controls
   $("h1a").innerHTML = h1Line("H1a", bench.hypotheses.H1a);
   $("h1b").innerHTML = h1Line("H1b", bench.hypotheses.H1b, bench.h1b_yield);
+  $("v-h1a").innerHTML = verdictCard("H1a", bench.hypotheses.H1a);
+  $("v-h1b").innerHTML = verdictCard("H1b", bench.hypotheses.H1b);
+  $("lat-line").innerHTML = latencyLine(bench);
   $("lb-notes").innerHTML = footnotes(bench).map((t) => `<li>${t}</li>`).join("");
   $("lb-foot").innerHTML = provenanceFooter(bench);
+  $("tie-note").innerHTML = tieNote(ties(bench, pairwise, PRIMARY.d, PRIMARY.s));
+  $("gate-meter").innerHTML = gatingMeter(bench);
+  $("gate-notes").innerHTML = gatingNotes(bench);
+  $("gate-table").innerHTML = gatingTable(bench);
+}
+
+/** Leaderboard with a FLIP re-rank: rows slide to their new rank and dots slide along the shared axis. */
+function renderLeaderboard() {
+  const body = $("lb-body"), animate = motion() && body.children.length > 0;
+  const before = new Map([...body.children].map((tr) => [tr.dataset.method, {
+    top: tr.getBoundingClientRect().top, dot: tr.querySelector(".dot")?.getBoundingClientRect().left }]));
+  const prevRank = $("hl-rank").textContent;
+  const rows = rankRows(bench, S.dAct, S.sigma);
+  body.innerHTML = leaderboardBody(bench, S.dAct, S.sigma, baseline());
+  if (animate) {
+    const dots = [];
+    for (const tr of body.children) {
+      const b = before.get(tr.dataset.method), dot = tr.querySelector(".dot");
+      if (!b) continue;
+      const dy = b.top - tr.getBoundingClientRect().top;
+      if (dy) tr.style.transform = `translateY(${dy}px)`;
+      if (dot && b.dot !== undefined) { const dx = b.dot - dot.getBoundingClientRect().left; if (dx) { dot.style.transform = `translateX(${dx}px)`; dots.push(dot); } }
+    }
+    body.offsetHeight;   // commit the inverted positions before playing
+    for (const tr of body.children) { tr.classList.add("flip"); tr.style.transform = ""; }
+    for (const dot of dots) dot.style.transform = "";
+  }
+  const rank = phaselockRank(bench, S.dAct, S.sigma);
+  const hl = $("hl-rank");
+  hl.textContent = rank === null ? DASH : String(rank);
+  if (animate && hl.textContent !== prevRank) { hl.classList.remove("tick"); void hl.offsetWidth; hl.classList.add("tick"); }
+  $("hl-of").textContent = String(bench.methods.length);
+  const primary = S.dAct === PRIMARY.d && S.sigma === PRIMARY.s;
+  document.body.classList.toggle("offcell", !primary);
+  document.body.classList.toggle("gateoff", S.gate !== "shared");   // the well legend and the rose say so too   // gating and verdicts then say they show the registered cell
+  $("hl-label").innerHTML = `<span class="nw">${rows ? "at" : "no benchmark cell at"} <span class="num">${S.dAct}&thinsp;ms</span>, &sigma;&nbsp;<span class="num">${S.sigma}&thinsp;ms</span>;</span> ` +
+    (primary ? `<span class="nw">lower error is better</span>` : `<button type="button" class="linkish" id="btn-reset" title="Back to the registered cell (0)">Registered cell <kbd>0</kbd></button>`);
+  drawTies(); sourceTabs();
   document.querySelectorAll("#dact-seg button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.d) === S.dAct)));
+  document.querySelectorAll("#sig-seg button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.s) === S.sigma)));
   if (rows) {
     const me = rows.find((r) => r.method === "PHASELOCK");
     announce(`PHASELOCK ranks ${me.rank} of ${rows.length}, mean error ${fmt(me.mean_abs_deg, 2)} degrees, at actuation latency ${S.dAct} milliseconds.`);
   }
 }
 
-function renderGating() {
-  const w = Math.max(200, Math.floor($("gate-svg").clientWidth || 280));
-  const proj = window.matchMedia("(max-height: 760px)").matches;
-  $("gate-svg").innerHTML = gatingSvg(bench, w, proj ? 176 : 152, proj ? 14 : 12);
-  $("gate-notes").innerHTML = gatingNotes(bench);
+/** Tie brackets beside the method names (primary cell only; elsewhere the note says why there are none). */
+function drawTies() {
+  const svg = $("lb-ties"), T = ties(bench, pairwise, S.dAct, S.sigma);
+  const wrap = $("lb-wrap").getBoundingClientRect();
+  const rowsByRank = new Map([...$("lb-body").children].map((tr) => [Number(tr.querySelector("[data-metric^=rank_]")?.textContent), tr]));
+  let s = "";
+  for (const el of $("lb-body").querySelectorAll(".tie-sr")) el.remove();
+  for (const t of T) {
+    const a = rowsByRank.get(t.ranks[0]), b = rowsByRank.get(t.ranks[1]);
+    if (!a || !b) continue;
+    for (const [row, other] of [[a, t.ranks[1]], [b, t.ranks[0]]]) row.querySelector("th")?.insertAdjacentHTML("beforeend", `<span class="visually-hidden tie-sr">, tied with rank ${other} (descriptive)</span>`);
+    const ya = a.offsetTop + a.offsetHeight / 2 + $("lb-table").offsetTop, yb = b.offsetTop + b.offsetHeight / 2 + $("lb-table").offsetTop;
+    const cell = a.children[2], x = cell.offsetLeft + 6;   // left edge of the track column (dots never sit this low: axis minimum)
+    s += `<path d="M${x + 6} ${ya}H${x}V${yb}H${x + 6}"/><text x="${x - 5}" y="${(ya + yb) / 2 + 4}" text-anchor="end">TIE</text>`;
+  }
+  svg.setAttribute("viewBox", `0 0 ${wrap.width} ${wrap.height}`);
+  svg.innerHTML = s;
+  $("lb-note").innerHTML = leaderboardNote(bench, S.dAct, S.sigma, T, !!pairwise);
 }
 
-function renderBar() {
+function renderControls() {
+  if (!man) return;
   const cfg = man.configs[`d${S.dAct}`];
   const cmpMs = Math.round((cfg.d_tot_s - S.dAct / 1000) * 10000) / 10, dtotMs = Math.round(cfg.d_tot_s * 10000) / 10;
-  $("seg-cmp").textContent = String(cmpMs); $("seg-act").textContent = String(S.dAct); $("seg-total").textContent = String(dtotMs);
-  $("act").value = String(man.d_acts_ms.indexOf(S.dAct));
-  $("act").setAttribute("aria-valuetext", `${S.dAct} ms`);
+  $("seg-cmp").textContent = String(cmpMs); $("seg-act").textContent = String(S.dAct);
+  $("seg-total").textContent = String(dtotMs); $("seg-total-mini").textContent = String(dtotMs);
   $("sig-val").textContent = String(S.sigma);
-  $("gate-state").textContent = S.gate === "shared" ? "SHARED" : "OFF";
-  $("btn-gate").setAttribute("aria-pressed", String(S.gate !== "shared"));
-  $("base-name").textContent = baseline();
-  $("btn-play").textContent = S.playing ? "PAUSE" : "PLAY";
-  $("btn-speed").textContent = `${S.speed}\u00D7`;
+  document.querySelectorAll("#gate-seg button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.gate === S.gate)));
+  document.querySelectorAll("#speed-seg button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.speed) === S.speed)));
+  $("base-select").value = baseline();
+  $("lg-base").textContent = baseline();
+  $("play-label").textContent = S.playing ? "Pause" : "Play";
+  $("badge-paused").hidden = S.playing;
+  $("btn-play").setAttribute("aria-label", S.playing ? "Pause" : "Play");
+  document.body.classList.toggle("playing", S.playing);
   const sb = $("badge-speed");
-  sb.hidden = S.speed === 1;
-  sb.textContent = `${S.speed}\u00D7 REPLAY`;
+  sb.hidden = S.speed === 1 || !S.playing;   // one state badge at a time: PAUSED wins
+  document.body.classList.toggle("fast", S.speed !== 1);
+  document.body.classList.toggle("state-badge", S.speed !== 1 || !S.playing);
+  document.body.classList.toggle("paused", !S.playing);   // a PAUSED or 8× badge is in the header
+  sb.textContent = `${S.speed}× REPLAY`;
 }
 
 function renderDataView() {
-  $("strip").innerHTML = pairedStrip(bench, baseline(), Math.max(320, $("data-view").clientWidth - 32));
+  $("strip").innerHTML = pairedStrip(bench, baseline(), 700, 170, man?.subject);
   $("subj-table").innerHTML = subjectTable(bench, baseline(), man.subject);
-  $("gate-table").innerHTML = gatingTable(bench);
+  $("gate-svg").innerHTML = gatingSvg(bench, 700, 190, 12);
+  $("src-table").innerHTML = sourceList(bench, mainViewNumbers());
+}
+
+/** Every number on the main view with a readable label, for the drawer's per-number source list. */
+function mainViewNumbers() {
+  const out = [];
+  for (const el of document.querySelectorAll(NUM_SEL)) {
+    if (!el.getClientRects().length) continue;
+    const plate = el.closest("section, header"), panel = plate?.querySelector("h2")?.textContent || (plate?.id === "header" ? "Header" : "");
+    const tr = el.closest("tr"), td = el.closest("td");
+    const NAMES = { d_tot_ms: "D_tot, ms", kernel_sat_count: "kernel SAT count", replay_time_s: "replay time, s", headline_rank: "PHASELOCK rank",
+      n_methods: "methods", n_subjects: "held-out subjects", osf_id: "OSF registration", matched_yield: "matched yield", amp_vs_random: "gain over random",
+      oracle_headroom: "oracle headroom", top3_spread: "top-3 spread", br_random: "random gate error", br_gate: "amplitude gate error", br_oracle: "oracle gate error",
+      rose_pl_n: "live triggers, PHASELOCK", rose_bl_n: `live triggers, ${baseline()}`, rose_pl_abs: "live so far, PHASELOCK", rose_bl_abs: `live so far, ${baseline()}`,
+      rose_pl_row_abs: "held-out, PHASELOCK (10 ms)", rose_bl_row_abs: `held-out, ${baseline()} (10 ms)` };
+    let label = NAMES[el.dataset.metric] || el.dataset.metric.replace(/^(h1[ab])_/, (m, h) => `${h.toUpperCase()} `).replace(/^rose_(pl|bl)_/, (m, l) => `rose ${l === "pl" ? "PHASELOCK" : baseline()} `).replace(/_/g, " ");
+    if (tr && td && tr.dataset.method) label = `${tr.dataset.method} · ${$("lb-table").tHead.rows[0].cells[td.cellIndex]?.textContent.trim()}`;
+    else { const k = el.closest(".m-fig, .v-fig")?.querySelector(".k"); if (k) label = k.textContent.trim(); }
+    out.push({ panel, label, value: el.textContent.trim(), source: el.dataset.source, metric: el.dataset.metric });
+  }
+  return out;
 }
 
 // ---------------- actions ----------------
 function setLatency(d) {
-  if (!man.d_acts_ms.includes(d) || d === S.dAct) return;
-  S.dAct = d; roseKey = ""; ampSum = 0; ampN = 0;
-  worker.postMessage({ type: "latency", d });
-  renderLeaderboard(); renderBar();
+  if (!bench.d_acts_ms.includes(d) || d === S.dAct) return;
+  if (motion()) { fade.scope = { from: S.dAct, t0: performance.now() }; fade.raster = { from: { d: S.dAct, gate: S.gate, base: baseline() }, t0: performance.now() }; }
+  S.dAct = d; roseKey = ""; raster.resetPulses();
+  worker?.postMessage({ type: "latency", d });
+  renderLeaderboard(); renderControls(); syncUrl();
 }
-function stepLatency(dir) { const i = man.d_acts_ms.indexOf(S.dAct) + dir; if (i >= 0 && i < man.d_acts_ms.length) setLatency(man.d_acts_ms[i]); }
-function setSigma(dir) {
-  const grid = bench.sigmas_ms, i = Math.max(0, Math.min(grid.length - 1, grid.indexOf(S.sigma) + dir));   // only the sigma cells the benchmark has
-  S.sigma = grid[i]; renderLeaderboard(); renderBar();
+function stepLatency(dir) { const g = bench.d_acts_ms, i = g.indexOf(S.dAct) + dir; if (i >= 0 && i < g.length) setLatency(g[i]); }
+function setSigma(s) {
+  if (!bench.sigmas_ms.includes(s) || s === S.sigma) return;   // only the sigma cells the benchmark has
+  S.sigma = s; renderLeaderboard(); renderControls(); syncUrl();
 }
 function play(on) {
   S.playing = on; stats.playing = on;
   worker.postMessage({ type: on ? "play" : "pause" });
   if (on) S.head = { head: S.cursor, t: performance.now() };
-  renderBar();
+  renderControls();
 }
 function seek(sample) {
   S.cursor = Math.max(0, Math.min(sample, man.n_samples - 1));
   S.head = { head: S.cursor, t: performance.now() };
+  raster.resetPulses();
   worker.postMessage({ type: "seek", sample: S.cursor });
 }
 function restart() {
-  S.cursor = 0; S.head = { head: 0, t: performance.now() }; roseKey = ""; worker.postMessage({ type: "restart" }); announce("Restarted.");
-  if (AUTOPLAY) seek(autoStart());     // the demo loop restarts where scoring has begun, so the rose never sits at n = 0
+  S.cursor = 0; S.head = { head: 0, t: performance.now() }; roseKey = ""; raster.resetPulses();
+  worker.postMessage({ type: "restart" }); announce("Restarted.");
+  seek(autoStart());     // restart where scoring has begun (plus the pre-roll), so the rose never sits at n = 0
 }
-function cycleBaseline() { S.baseIdx = (S.baseIdx + 1) % man.baselines.length; roseKey = ""; renderBar(); if (!$("data-view").hidden) renderDataView(); announce(`Baseline lane: ${baseline()}.`); }
-function toggleGate() { S.gate = S.gate === "shared" ? "open" : "shared"; roseKey = ""; renderBar(); announce(`Gate ${S.gate === "shared" ? "shared" : "off"}, applied to every lane.`); }
-function cycleSpeed() { S.speed = SPEEDS[(SPEEDS.indexOf(S.speed) + 1) % SPEEDS.length]; stats.speed = S.speed; S.head = { head: S.cursor, t: performance.now() }; worker.postMessage({ type: "speed", speed: S.speed }); renderBar(); }
-function toggleData(on) {
-  const v = $("data-view"), open = on ?? v.hidden;
-  v.hidden = !open; $("btn-data").setAttribute("aria-expanded", String(open));
-  if (open) { renderDataView(); v.focus(); } else $("btn-data").focus();
+function setBaseline(i) {
+  if (i === S.baseIdx) return;
+  if (motion()) fade.raster = { from: { d: S.dAct, gate: S.gate, base: baseline() }, t0: performance.now() };
+  S.baseIdx = i; roseKey = ""; raster.resetPulses(); renderControls(); renderLeaderboard(); syncUrl();
+  if ($("audit").open) renderDataView();
+  announce(`Baseline lane: ${baseline()}.`);
+}
+function cycleBaseline() { setBaseline((S.baseIdx + 1) % man.baselines.length); }
+function setGate(gate) {
+  if (gate === S.gate) return;
+  if (motion()) fade.raster = { from: { d: S.dAct, gate: S.gate, base: baseline() }, t0: performance.now() };
+  S.gate = gate; roseKey = ""; raster.resetPulses(); renderControls(); syncUrl();
+  document.body.classList.toggle("gateoff", S.gate !== "shared");
+  announce(`Gate ${S.gate === "shared" ? "shared" : "off"}, applied to every lane.`);
+}
+function toggleGate() { setGate(S.gate === "shared" ? "open" : "shared"); }
+function registeredCell() {     // 10 ms, sigma 0, shared gate, c-ecHT, 1x: the registered primary cell and the default view
+  setGate("shared"); setBaseline(Math.max(0, man.baselines.indexOf("c-ecHT"))); setSpeed(1);
+  if (S.sigma !== PRIMARY.s) setSigma(PRIMARY.s);
+  if (S.dAct !== PRIMARY.d) setLatency(PRIMARY.d);
+  status("Registered cell: 10 ms, σ 0 ms, gate shared, c-ecHT, 1×.");
+}
+function toggleSources(on) {
+  const v = on ?? !document.body.classList.contains("show-sources");
+  document.body.classList.toggle("show-sources", v);
+  $("btn-sources").setAttribute("aria-pressed", String(v));
+  sourceTabs(); syncUrl();
+  status(v ? "Sources on: hover any number to see its results file." : "Sources off.");
+}
+/** While Sources is on, every number on the main view takes focus, so the keyboard reaches the same lookup as the pointer. */
+function sourceTabs() {
+  const on = document.body.classList.contains("show-sources");
+  for (const el of document.querySelectorAll(NUM_SEL)) {
+    if (on && !el.hasAttribute("tabindex")) { el.setAttribute("tabindex", "0"); el.dataset.srcTab = "1"; }
+    else if (!on && el.dataset.srcTab) { el.removeAttribute("tabindex"); delete el.dataset.srcTab; }
+  }
+}
+/** Transient status as a toast under the header (a polite live region): visible to the room and above the drawer. */
+function status(text) {
+  const t = $("toast");
+  t.textContent = text; t.hidden = false;
+  placeToast();
+  requestAnimationFrame(() => t.classList.add("on"));
+  clearTimeout(status.t);
+  status.t = setTimeout(() => { t.classList.remove("on"); setTimeout(() => { if (!t.classList.contains("on")) t.hidden = true; }, 260); }, 2800);
+}
+/** The toast sits over the bottom of the live well, or in the drawer head while the drawer is open; called again whenever either moves. */
+function placeToast() {
+  const t = $("toast");
+  if (t.hidden) return;
+  if ($("audit").open) {
+    const a = $("audit-title").getBoundingClientRect(), c = $("audit-close").getBoundingClientRect(), hd = $("audit").querySelector(".drawer-head").getBoundingClientRect();
+    t.classList.add("in-drawer"); t.style.maxWidth = `${Math.round(c.left - a.right - 24)}px`;
+    t.style.left = `${Math.round((a.right + c.left) / 2)}px`;
+    t.style.top = `${Math.round(hd.top + (hd.height - t.offsetHeight) / 2)}px`;
+  } else {
+    const w = $("well").getBoundingClientRect();
+    t.classList.remove("in-drawer"); t.style.maxWidth = "";
+    t.style.left = `${Math.round(w.left + w.width / 2)}px`;
+    t.style.top = `${Math.round(w.bottom - t.offsetHeight - 48)}px`;
+  }
+}
+/** The view is citable: cell, gate, baseline, speed, Sources and the open drawer section live in the URL (defaults omitted). */
+function syncUrl() {
+  if (!bench) return;
+  const q = new URLSearchParams();
+  if (!AUTOPLAY) q.set("autoplay", "0");
+  if (S.dAct !== PRIMARY.d) q.set("d", S.dAct);
+  if (S.sigma !== PRIMARY.s) q.set("sigma", S.sigma);
+  if (S.gate !== "shared") q.set("gate", "off");
+  if (baseline() !== "c-ecHT") q.set("base", baseline());
+  if (S.speed !== 1) q.set("speed", S.speed);
+  if (document.body.classList.contains("show-sources")) q.set("sources", "1");
+  if ($("audit").open) q.set("audit", openAudit.section || "runs");
+  const qs = q.toString();
+  history.replaceState(null, "", qs ? `?${qs}` : location.pathname);
+}
+function readUrl() {
+  const d = Number(params.get("d")), sg = Number(params.get("sigma")), b = bench.baselines.indexOf(params.get("base"));
+  if (params.has("d") && bench.d_acts_ms.includes(d)) S.dAct = d;   // Number(null) is 0, a valid latency: require the parameter
+  if (params.has("sigma") && bench.sigmas_ms.includes(sg)) S.sigma = sg;
+  if (params.get("gate") === "off") S.gate = "open";
+  if (b >= 0) S.baseIdx = b;
+}
+function setSpeed(sp) { S.speed = sp; stats.speed = sp; S.head = { head: S.cursor, t: performance.now() }; worker?.postMessage({ type: "speed", speed: sp }); renderControls(); syncUrl(); }
+function openAudit(section) {
+  const d = $("audit");
+  renderDataView();
+  if (!d.open) { openAudit.from = openAudit.byPointer ? null : document.activeElement; d.show(); $("audit-close").focus({ focusVisible: !openAudit.byPointer }); placeToast(); }
+  openAudit.byPointer = false;
+  openAudit.section = section ? section.replace(/^a-/, "") : "runs";
+  const target = section ? $(section) : null;
+  if (target) { target.scrollIntoView({ block: "start", behavior: "instant" }); target.focus({ preventScroll: true }); }
+  openAudit.spy?.(); syncUrl();
 }
 
+/** Controls that need only the benchmark (they keep working if the live replay cannot start). */
+function bindBenchUi() {
+  $("dact-seg").innerHTML = bench.d_acts_ms.map((d) => `<button type="button" data-d="${d}" aria-pressed="false" title="Actuation latency ${d} ms ([ ])"><span class="num">${d}</span> ms</button>`).join("");
+  $("dact-seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setLatency(Number(b.dataset.d)); });
+  $("sig-seg").innerHTML = bench.sigmas_ms.map((s) => `<button type="button" data-s="${s}" aria-pressed="false" title="Jitter sigma ${s} ms: benchmark cell"><span class="num">${s}</span> ms</button>`).join("");
+  $("sig-seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setSigma(Number(b.dataset.s)); });
+  $("speed-seg").innerHTML = SPEEDS.map((sp) => `<button type="button" data-speed="${sp}" aria-pressed="${sp === 1}"><span class="num">${sp}</span>&times;</button>`).join("");
+  $("base-select").innerHTML = bench.baselines.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("");
+  $("base-select").value = baseline();
+  bindDocs();
+}
+
+/** Live-replay controls. */
 function bindUi() {
-  window.matchMedia("(max-height: 760px)").addEventListener("change", renderGating);
-  const seg = $("dact-seg");
-  seg.innerHTML = man.d_acts_ms.map((d) => `<button type="button" data-d="${d}" aria-pressed="false">${d} ms</button>`).join("");
-  seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setLatency(Number(b.dataset.d)); });
-  $("act").max = String(man.d_acts_ms.length - 1);
-  $("act").addEventListener("input", (e) => setLatency(man.d_acts_ms[Number(e.target.value)]));
-  $("sig-dn").onclick = () => setSigma(-1); $("sig-up").onclick = () => setSigma(1);
-  $("btn-gate").onclick = toggleGate; $("btn-base").onclick = cycleBaseline;
-  $("btn-play").onclick = () => play(!S.playing); $("btn-speed").onclick = cycleSpeed; $("btn-restart").onclick = restart;
-  $("btn-data").onclick = () => toggleData(); $("data-close").onclick = () => toggleData(false);
-  $("btn-help").onclick = () => $("help").showModal();
+  $("speed-seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setSpeed(Number(b.dataset.speed)); });
+  $("gate-seg").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setGate(b.dataset.gate); });
+  const sel = $("base-select");
+  let selPointer = false;
+  sel.addEventListener("pointerdown", () => { selPointer = true; });
+  sel.addEventListener("change", () => { setBaseline(bench.baselines.indexOf(sel.value)); if (selPointer) sel.blur(); selPointer = false; });
+  sel.addEventListener("blur", () => { selPointer = false; });
+  $("btn-play").onclick = () => play(!S.playing); $("btn-restart").onclick = restart;
   const sc = $("scrub");
   sc.max = String(man.n_samples - 1);
   sc.addEventListener("input", () => seek(Number(sc.value)));
   const rc = $("raster"), tip = $("raster-status");
   const hover = (e) => {
     const r = rc.getBoundingClientRect(), h = raster.hit(e.clientX - r.left, e.clientY - r.top, S.cursor);
-    tip.textContent = h ? `${h.lane === 0 ? "PL" : baseline()} t=${(h.i / man.fs).toFixed(3)} s: ${reasonText(h.byte)}` : "hover or focus a lane for the reason bitmask";
+    tip.textContent = h ? `${h.lane === 0 ? "PHASELOCK" : baseline()} at t = ${(h.i / man.fs).toFixed(3)} s: ${reasonText(h.byte)}` : status.idle;
   };
-  rc.addEventListener("mousemove", hover);
-  rc.addEventListener("focus", () => {
+  const foot = tip.parentElement;   // while a reason shows, the legend steps aside so the reason has the full width
+  rc.addEventListener("mousemove", (e) => { foot.classList.add("reading"); hover(e); });
+  rc.addEventListener("mouseleave", () => { foot.classList.remove("reading"); tip.textContent = status.idle; });
+  $("raster-wrap").addEventListener("focus", () => {
+    foot.classList.add("reading");
     const i = Math.floor(S.cursor), b = plBytes()[i] || 0;
-    tip.textContent = `PL t=${(i / man.fs).toFixed(3)} s: ${reasonText(b)} (bitmask ${b & 127})`;
+    tip.textContent = `PHASELOCK at t = ${(i / man.fs).toFixed(3)} s: ${reasonText(b)} (bitmask ${b & 127})`;
   });
+  $("raster-wrap").addEventListener("blur", () => { foot.classList.remove("reading"); tip.textContent = status.idle; });
+}
+
+/** Drawer, help, Sources, tooltips, copy and the keyboard: none of them depend on the live replay. */
+function bindDocs() {
+  status.idle = $("raster-status").textContent;
+  $("btn-audit").onclick = (e) => { if ($("audit").open) { $("audit").close(); return; } openAudit.byPointer = e.detail > 0; openAudit(); };
+  $("audit").addEventListener("toggle", () => {
+    $("btn-audit").setAttribute("aria-expanded", String($("audit").open));
+    $("p-scope").inert = $("audit").open;   // the drawer covers the live column: nothing behind it takes focus (shortcut keys still work)
+  });
+  $("audit-close").onclick = () => $("audit").close();
+  // keyboard users get focus back on the opener; pointer users get it on the page, so Space stays play/pause
+  addEventListener("resize", placeToast);
+  $("audit").addEventListener("close", () => { placeToast(); const f = openAudit.from; if (f && f.focus) f.focus(); else document.activeElement?.blur(); syncUrl(); });
+  $("help").addEventListener("close", () => { if (helpByPointer) document.activeElement?.blur(); helpByPointer = false; });
+  $("btn-sources").onclick = () => toggleSources();
+  $("hl-label").addEventListener("click", (e) => { if (e.target.closest("#btn-reset")) registeredCell(); });
+  // a pointer click must not leave a control focused: Space would re-activate it instead of play/pause (keyboard users keep focus)
+  document.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && e.detail > 0 && !b.closest("dialog")) b.blur(); });
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest(".copy"); if (!c) return;
+    const manual = () => {   // clipboard refused (permissions, insecure origin): select the value so Cmd/Ctrl+C copies it
+      const v = c.previousElementSibling, r = document.createRange();
+      r.selectNodeContents(v); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      c.textContent = `Selected: press ${/Mac|iPhone|iPad/.test(navigator.platform) ? "\u2318C" : "Ctrl+C"}`; setTimeout(() => { c.textContent = "Copy"; }, 3000);
+    };
+    if (!navigator.clipboard) { manual(); return; }
+    navigator.clipboard.writeText(c.dataset.copy).then(() => { c.textContent = "Copied"; setTimeout(() => { c.textContent = "Copy"; }, 1500); }, manual);
+  });
+  bindTips();
+  // drawer nav marks the section whose top has scrolled past the top of the drawer body (the last one when scrolled to the end)
+  const body = $("audit-body"), secs = [...body.querySelectorAll(":scope > section")];
+  const spy = () => {
+    const y = body.scrollTop + 24, end = body.scrollTop + body.clientHeight >= body.scrollHeight - 2;
+    const cur = end ? secs[secs.length - 1] : secs.filter((sec) => sec.offsetTop - body.offsetTop <= y).pop() || secs[0];
+    document.querySelectorAll(".drawer-nav a").forEach((a) => { if (a.getAttribute("href") === `#${cur.id}`) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current"); });
+  };
+  body.addEventListener("scroll", spy, { passive: true });
+  openAudit.spy = spy;
+  $("audit").addEventListener("toggle", spy);
+  $("btn-help").onclick = (e) => { helpByPointer = e.detail > 0; $("help").showModal(); };
+  new ResizeObserver(() => drawTies()).observe($("lb-wrap"));
   document.addEventListener("keydown", onKey);
 }
 
 function onKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if ($("help").open) {
+    if (e.key === "?") $("help").close();
+    else if (e.key === "d" || e.key === "D") { e.preventDefault(); $("help").close(); openAudit("a-data"); }
+    return;
+  }
+  if ($("audit").open) {   // non-modal: the page stays usable beside it (Sources hover on the audited column)
+    if (e.key === "Escape" || e.key === "d" || e.key === "D") { e.preventDefault(); $("audit").close(); return; }
+  }
   const t = e.target, tag = t.tagName, isRange = tag === "INPUT" && t.type === "range";
-  if ($("help").open) return;
+  if (!S.ready && /^( |Spacebar|ArrowLeft|ArrowRight|,|\.|g|G|b|B|f|F|r|R)$/.test(e.key)) return;   // live replay not running
+  if (tag === "SELECT") return;
   const k = e.key;
   if (k === " " || k === "Spacebar") { if (tag === "BUTTON") return; e.preventDefault(); play(!S.playing); return; }
   if (k === "ArrowLeft" || k === "ArrowRight") {
     if (isRange) return;
     if (!S.playing) { e.preventDefault(); seek(S.cursor + (k === "ArrowRight" ? 1 : -1) * man.fs); }
+    else status("Stepping works while paused: press Space, then the arrow keys (1 s) or , and . (one sample).");
     return;
   }
   if (k === "," || k === ".") { if (!S.playing) seek(Math.floor(S.cursor) + (k === "." ? 1 : -1)); return; }
   if (k === "[" || k === "]") { stepLatency(k === "]" ? 1 : -1); return; }   // grid is {0, 10, 20} ms: Shift steps the same grid
   if (k === "{" || k === "}") { stepLatency(k === "}" ? 1 : -1); return; }
-  if (k === "g") { toggleGate(); return; }
-  if (k === "G") { announce("Own gate is not replayed in this workbench. Its pre-registered result, H1b LOSS, is in the leaderboard panel."); return; }
+  if ((k === "g" || k === "G") && !e.shiftKey) { toggleGate(); return; }   // Caps Lock G still toggles
+  if (k === "G") { status("Own gate is not replayed here. Its pre-registered result, H1b LOSS, is in the verdict strip."); return; }
+  if (k === "0") { registeredCell(); return; }
+  if (k === "j" || k === "J") { setSigma(S.sigma === bench.sigmas_ms[0] ? bench.sigmas_ms[bench.sigmas_ms.length - 1] : bench.sigmas_ms[0]); return; }
+  if (k === "f" || k === "F") { setSpeed(S.speed === SPEEDS[0] ? SPEEDS[SPEEDS.length - 1] : SPEEDS[0]); return; }
+  if (k === "s" || k === "S") { toggleSources(); return; }
   if (k === "b" || k === "B") { cycleBaseline(); return; }
-  if (k === "d" || k === "D") { toggleData(); return; }
+  if (k === "d" || k === "D") { openAudit("a-data"); return; }
   if (k === "r" || k === "R") { restart(); return; }
-  if (k === "?") { $("help").showModal(); return; }
-  if (k === "Escape") { if (!$("data-view").hidden) toggleData(false); return; }
-  if (k >= "1" && k <= "4") { $(["p-scope", "leaderboard", "p-rose", "p-gate"][Number(k) - 1]).focus(); }
+  if (k === "?") { helpByPointer = false; $("help").showModal(); return; }
+  if (k >= "1" && k <= "4") { if (k === "1" && $("audit").open) { $("audit").close(); $("p-scope").inert = false; } $(["p-scope", "leaderboard", "p-rose", "p-gate"][Number(k) - 1]).focus(); }
 }
 
 // ---------------- frame loop ----------------
@@ -238,43 +488,63 @@ function updateRose(now) {
   if (!L) return;
   const key = `${S.dAct}|${S.gate}|${baseline()}`;
   const cur = Math.floor(S.cursor);
-  if (key !== roseKey || cur < roseAcc.pl.scanned) { roseAcc.pl.reset(); roseAcc.bl.reset(); roseKey = key; }
+  const fresh = key !== roseKey || cur < roseAcc.pl.scanned;
+  if (fresh) { roseAcc.pl.reset(); roseAcc.bl.reset(); roseKey = key; }
   const dt = dTotSamples();
   roseAcc.pl.scan(plBytes(), data.gt2, Math.min(cur, L.avail), dt, man.valid_start, man.valid_end);
   roseAcc.bl.scan(blBytes(), data.gt2, cur, dt, man.valid_start, man.valid_end);
-  const R = 96, max = Math.max(1, ...roseAcc.pl.counts, ...roseAcc.bl.counts);
-  $("rose-pl").setAttribute("d", rosePath(roseAcc.pl.counts, max, R));
-  $("rose-bl").setAttribute("d", roseOutline(roseAcc.bl.counts, max, R));
   const sp = roseAcc.pl.stats(), sb = roseAcc.bl.stats(), src = SRC.replay + "#live";
-  const tick = (id, st, r) => {
-    const el = $(id);
-    if (st.median === null) { el.setAttribute("d", ""); return; }
-    const a = (st.median * Math.PI) / 180;
-    el.setAttribute("d", `M${(r * 0.55 * Math.sin(a)).toFixed(1)} ${(-r * 0.55 * Math.cos(a)).toFixed(1)}L${(r * 1.06 * Math.sin(a)).toFixed(1)} ${(-r * 1.06 * Math.cos(a)).toFixed(1)}`);
-  };
-  const arc = (id, st, r) => {
-    const el = $(id);
-    if (st.sd === null) { el.setAttribute("d", ""); return; }
-    const a0 = ((st.bias - st.sd) * Math.PI) / 180, a1 = ((st.bias + st.sd) * Math.PI) / 180, large = st.sd * 2 > 180 ? 1 : 0;
-    el.setAttribute("d", `M${(r * Math.sin(a0)).toFixed(1)} ${(-r * Math.cos(a0)).toFixed(1)}A${r} ${r} 0 ${large} 1 ${(r * Math.sin(a1)).toFixed(1)} ${(-r * Math.cos(a1)).toFixed(1)}`);
-  };
-  tick("rose-pl-med", sp, R); tick("rose-bl-med", sb, R); arc("rose-pl-sd", sp, R + 6); arc("rose-bl-sd", sb, R + 10);
-  const hr = bench.replay_subject_rows || {}, HS = SRC.subjectRows, cols = [["pl", "PL (solid)", sp, hr.PHASELOCK], ["bl", `${baseline()} (dashed)`, sb, hr[baseline()]]];
-  const cell = (c, f) => { const dim = c[2].n < MIN_N ? ' class="dim"' : ""; return `<td${dim}>${f(c)}</td>`; };
-  const live = (key, v, d) => (c) => num(`rose_${c[0]}_${key}`, src, fmt(v(c[2]), d));
-  const held = (key, f) => (c) => c[3] ? num(`rose_${c[0]}_row_${key}`, HS, f(c[3])) : DASH;
-  const line = (label, f, isLive) => `<tr><th scope="row">${label}</th>${cols.map((c) => (isLive ? cell(c, f) : `<td>${f(c)}</td>`)).join("")}</tr>`;
-  $("rose-stats").innerHTML = `<table class="rose-table"><caption class="visually-hidden">Live replay statistics beside the held-out row of this subject</caption>` +
-    `<thead><tr><th scope="col"></th>${cols.map((c) => `<th scope="col">${esc(c[1])}</th>`).join("")}</tr></thead><tbody>` +
-    line("live n so far", (c) => `${num(`rose_${c[0]}_n`, src, String(c[2].n))}${c[2].n < MIN_N ? ` (&lt;${MIN_N})` : ""}`, true) +
-    line("live |err| &deg;", live("abs", (st) => st.meanAbs, 1), true) +
-    line("bias &deg;", live("bias", (st) => st.bias, 1), true) +
-    line("SD &deg;", live("sd", (st) => st.sd, 1), true) +
-    line("held-out |err| &deg;", held("abs", (r) => fmt(r.mean_abs_deg, 1)), false) +
-    line("held-out n", held("n", (r) => String(r.n_fired)), false) + `</tbody></table>`;
+  rose.setTarget(roseAcc.pl.counts, roseAcc.bl.counts, { pl: sp, bl: sb }, now, fresh);
+  $("rose-stats").classList.toggle("small", !!rose.small);
+  if (!fresh && sp.n > (updateRose.n || 0) && motion()) {   // a PHASELOCK trigger just landed: the rose's LIVE mark answers the raster ring
+    const dot = document.querySelector("#p-rose .dclass.live"); dot.classList.add("hit"); setTimeout(() => dot.classList.remove("hit"), 360);
+  }
+  updateRose.n = sp.n;
+
+  const hr = bench.replay_subject_rows || {}, HS = SRC.subjectRows;
+  const cols = [["pl", "PHASELOCK", sp, hr.PHASELOCK], ["bl", baseline(), sb, hr[baseline()]]];
+  // the markup is built once per baseline; each tick only rewrites the numbers, so focus and text selection survive
+  if (rose.statsKey !== baseline()) {
+    rose.statsKey = baseline();
+    $("rose-stats").innerHTML = `<span class="hd subj">${esc(man.subject)}</span><span class="hd n">n</span><span class="hd term" tabindex="0" data-tip="Mean error at the trough of the triggers replayed so far (${esc(man.subject)}, live, at the latency and gate selected now). At 10 ms with the shared gate it is the same cell as the held-out column, and the hairline under each value shows the triggers so far against the held-out row's count.">live<span class="sf"> so far</span></span>` +
+      `<span class="hd ho term" tabindex="0" data-tip="${esc(man.subject)}'s own held-out row (whole S3 session, 10 ms, shared gate), not the 40-subject leaderboard mean"><span class="ho-l">held-out</span><span class="ho-c">, 10&thinsp;ms</span></span>` +
+      cols.map((c) => `<span class="k ${c[0]}">${esc(c[1])}</span>` +
+        `<span class="v n" data-lv="${c[0]}">${num(`rose_${c[0]}_n`, src, DASH)}</span>` +
+        `<span class="v" data-lv="${c[0]}">${num(`rose_${c[0]}_abs`, src, DASH)}&deg;</span>` +
+        `<span class="v ho">${c[3] ? num(`rose_${c[0]}_row_abs`, HS, fmt(c[3].mean_abs_deg, 1)) : DASH}&deg;</span>`).join("");
+    const held = (c, f) => `<td>${c[3] ? f(c) : DASH}</td>`;
+    $("rose-table").innerHTML = `<table><caption class="visually-hidden">Live replay statistics beside the held-out row of this subject</caption>` +
+      `<thead><tr><th scope="col"></th>${cols.map((c) => `<th scope="col">${esc(c[0] === "pl" ? "PHASELOCK (solid)" : `${c[1]} (dashed)`)}</th>`).join("")}</tr></thead><tbody>` +
+      `<tr><th scope="row">live n so far</th>${cols.map((c) => `<td data-lv="${c[0]}">${num(`rose_${c[0]}_n_t`, src, DASH)}<span class="lt"></span></td>`).join("")}</tr>` +
+      `<tr><th scope="row">live |err| &deg;</th>${cols.map((c) => `<td data-lv="${c[0]}">${num(`rose_${c[0]}_abs_t`, src, DASH)}</td>`).join("")}</tr>` +
+      `<tr><th scope="row">bias, circular mean</th>${cols.map((c) => `<td data-lv="${c[0]}">${num(`rose_${c[0]}_bias`, src, DASH)}</td>`).join("")}</tr>` +
+      `<tr><th scope="row">SD &deg;</th>${cols.map((c) => `<td data-lv="${c[0]}">${num(`rose_${c[0]}_sd`, src, DASH)}</td>`).join("")}</tr>` +
+      `<tr><th scope="row">held-out |err| &deg; (10&thinsp;ms, shared gate)</th>${cols.map((c) => held(c, (x) => num(`rose_${x[0]}_row_abs_t`, HS, fmt(x[3].mean_abs_deg, 1)))).join("")}</tr>` +
+      `<tr><th scope="row">held-out n (10&thinsp;ms, shared gate)</th>${cols.map((c) => held(c, (x) => num(`rose_${x[0]}_row_n`, HS, String(x[3].n_fired)))).join("")}</tr></tbody></table>`;
+    if ($("audit").open) requestAnimationFrame(renderDataView);   // the per-number list gains the rose rows built just now
+  }
+  const put = (metric, text) => { for (const el of document.querySelectorAll(`[data-metric="${metric}"]`)) if (el.textContent !== text) el.textContent = text; };
+  if ($("audit").open) for (const td of document.querySelectorAll("#src-table td[data-m]")) {   // the per-number list tracks the live values while open
+    const el = document.querySelector(`#main [data-metric="${td.dataset.m}"], #header [data-metric="${td.dataset.m}"]`);
+    if (el && td.textContent !== el.textContent.trim()) td.textContent = el.textContent.trim();
+  }
+  for (const c of cols) {
+    const st = c[2], low = st.n < MIN_N;
+    put(`rose_${c[0]}_n`, String(st.n)); put(`rose_${c[0]}_n_t`, String(st.n));
+    put(`rose_${c[0]}_abs`, fmt(st.meanAbs, 1)); put(`rose_${c[0]}_abs_t`, fmt(st.meanAbs, 1));
+    put(`rose_${c[0]}_bias`, Number.isFinite(st.bias) ? `${fmt(Math.abs(st.bias), 1)}° ${st.bias < 0 ? "before" : "after"} the trough` : DASH); put(`rose_${c[0]}_sd`, fmt(st.sd, 1));
+    for (const el of document.querySelectorAll(`[data-lv="${c[0]}"]`)) el.classList.toggle("dim", low);
+    // progress hairline under the live value: triggers so far against the held-out row's count (same cell only: 10 ms, shared gate)
+    const same = S.dAct === PRIMARY.d && S.gate === "shared" && c[3]?.n_fired;
+    const cell = document.querySelector(`#rose-stats .v[data-lv="${c[0]}"]:not(.n)`);
+    if (cell) cell.style.setProperty("--p", same ? Math.min(1, st.n / c[3].n_fired).toFixed(3) : "0");
+    for (const el of document.querySelectorAll(`#rose-table td[data-lv="${c[0]}"] .lt`)) el.textContent = low ? ` (<${MIN_N})` : "";
+  }
   const sum = (name, st) => `${name}: ${st.n} triggers, mean absolute error ${fmt(st.meanAbs, 1)} degrees, bias ${fmt(st.bias, 1)} degrees, SD ${fmt(st.sd, 1)} degrees${st.n < MIN_N ? ", fewer than 20 triggers" : ""}`;
-  $("rose").setAttribute("aria-label", `Phase rose of trigger phase error at the trough, live replay of ${man.subject}. ${sum("PL", sp)}. ${sum(baseline(), sb)}.`);
+  $("rose").setAttribute("aria-label", `Phase rose of trigger phase error at the trough, live replay of ${man.subject}. ${sum("PHASELOCK", sp)}. ${sum(baseline(), sb)}.`);
 }
+
+function fadeP(f, now) { return f ? Math.min(1, (now - f.t0) / FADE_MS) : 1; }
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -298,55 +568,135 @@ function frame(now) {
   stats.cursor = S.cursor;
   if (!L) return;
   const shown = reduced.matches ? Math.floor(S.cursor / man.fs) * man.fs : S.cursor;   // reduced motion: the scope redraws in 1 s pages
-  scope.draw({ cursor: shown, input: data.input, lane: L, ampRef: Math.max(1, (ampSum / Math.max(1, ampN)) * 1.6), rawRefUv, barUv, dTot: dTotSamples(), validStart: man.valid_start });
-  raster.draw([{ name: "PL", bytes: plBytes(), ours: true }, { name: baseline(), bytes: blBytes(), ours: false }], { cursor: shown, validStart: man.valid_start });
+  const ps = fadeP(fade.scope, now), pr = fadeP(fade.raster, now);
+  if (ps >= 1) fade.scope = null;
+  if (pr >= 1) fade.raster = null;
+  scope.draw({ cursor: shown, raw: data.rawDisp, paused: !S.playing, lane: L, dTot: dTotSamples(), prevLane: fade.scope ? lanes[fade.scope.from] : null,
+    prevDTot: fade.scope ? dTotSamples(fade.scope.from) : 0, fade: ps, channel: "Oz − mean(TP9, TP10)",
+    rawRefUv, barUv });
+  const rl = [{ name: "PL", bytes: plBytes(), ours: true, alpha: pr }, { name: baseline(), bytes: blBytes(), ours: false, alpha: pr }];
+  if (fade.raster) {
+    const f = fade.raster.from;
+    rl.unshift({ name: "PL", bytes: plBytesFor(f.d, f.gate), ours: true, alpha: 1 - pr }, { name: f.base, bytes: data.lane[`${f.base}|${f.d}|${f.gate}`], ours: false, alpha: 1 - pr });
+  }
+  raster.draw(rl, { cursor: shown, validStart: man.valid_start, motion: motion() && S.playing, now, gateOff: S.gate === "open" });
+  if (stats.liveFrameMs === null && L.avail > 0) { stats.liveFrameMs = Math.round(now); $("well-loading").hidden = true; }
   $("t-now").textContent = (S.cursor / man.fs).toFixed(3);
   const sn = sat[S.dAct] || 0;
   if ($("sat-n").textContent !== String(sn)) {
     $("sat-n").textContent = String(sn); $("sat-state").textContent = sn ? "FAULT" : "OK"; $("sat-wrap").classList.toggle("fault", sn > 0);
   }
-  if (now - lastScrub > 100 && S.playing) { $("scrub").value = String(Math.floor(S.cursor)); lastScrub = now; }
+  if (now - lastScrub > 100) {
+    const sc = $("scrub");
+    if (S.playing) sc.value = String(Math.floor(S.cursor));
+    sc.style.setProperty("--p", `${((S.cursor / (man.n_samples - 1)) * 100).toFixed(2)}%`);
+    $("tl-now").textContent = mmss(S.cursor / man.fs);
+    lastScrub = now;
+  }
   if (now - lastRose > 100) { updateRose(now); lastRose = now; }
+  rose.draw(now, motion());
 }
 
 // ---------------- boot ----------------
+/** Raw input in microvolts with a centred moving mean (window = fs samples) removed, for display only. */
+function centred(input, fs) {
+  const n = input.length, c = new Float64Array(n + 1), out = new Float32Array(n), h = Math.floor(fs / 2);
+  for (let i = 0; i < n; i++) c[i + 1] = c[i] + input[i] / 64;
+  for (let i = 0; i < n; i++) { const a = Math.max(0, i - h), b = Math.min(n, i + h + 1); out[i] = input[i] / 64 - (c[b] - c[a]) / (b - a); }
+  return out;
+}
+
+/** Definitions and data sources in one tooltip: [data-tip] terms always, [data-source] numbers while Sources is on. */
+let helpByPointer = false;
+function bindTips() {
+  const tip = $("tip");
+  const show = (el) => {
+    const src = document.body.classList.contains("show-sources") && el.closest("[data-source]");
+    const text = src ? `${src.dataset.source}\n${sourceOrigin(bench, src.dataset.source)}` : el.closest("[data-tip]")?.dataset.tip;
+    if (!text) return;
+    tip.textContent = text; tip.hidden = false; tip.classList.toggle("src", !!src);
+    show.owner?.removeAttribute("aria-describedby"); show.owner = src || el.closest("[data-tip]"); show.owner.setAttribute("aria-describedby", "tip");
+    const r = (src || el.closest("[data-tip]")).getBoundingClientRect(), t = tip.getBoundingClientRect();
+    tip.style.left = `${Math.max(8, Math.min(innerWidth - t.width - 8, r.left + r.width / 2 - t.width / 2))}px`;
+    tip.style.top = `${r.bottom + 8 + t.height > innerHeight - 8 ? r.top - t.height - 8 : r.bottom + 8}px`;
+  };
+  const hide = () => { tip.hidden = true; show.owner?.removeAttribute("aria-describedby"); show.owner = null; };
+  document.addEventListener("mouseover", (e) => { const el = e.target.closest("[data-tip], .show-sources [data-source]"); if (el) show(el); else hide(); });
+  document.addEventListener("focusin", (e) => {
+    if (e.target.closest("[data-tip]") || (document.body.classList.contains("show-sources") && e.target.closest("[data-source]"))) show(e.target);
+  });
+  document.addEventListener("focusout", hide);
+  document.addEventListener("scroll", hide, true);
+}
+
 async function boot() {
+  // 1. the benchmark result, which never depends on the live replay
   try {
-    [bench, man] = await Promise.all([getJson("data/benchmark.json"), getJson("data/replay.json")]);
-    await document.fonts.ready; // bundled Plex (font-display: block) before any canvas text is drawn
-    build = await getJson("data/build.json").catch(() => null);
-    const buf = await (await fetch("data/replay.bin")).arrayBuffer();
-    data = sliceReplay(man, buf);
-    // robust full-scale for the raw lane: 99th percentile of |x| over the record, and a round scale-bar value below it
-    const a = Float32Array.from(data.input, (v) => Math.abs(v) / 64).sort();
-    rawRefUv = a[Math.floor(0.99 * a.length)] || 100;
-    barUv = [10, 20, 50, 100, 200, 500, 1000].filter((v) => v <= rawRefUv).pop() || 10;
-    renderHeader(); bindUi(); renderLeaderboard(); renderGating(); renderBar();
-    const rose = $("rose");
-    rose.innerHTML = [0.25, 0.5, 0.75, 1].map((f) => `<circle r="${(96 * Math.sqrt(f)).toFixed(1)}" fill="none" stroke="var(--grid)"/>`).join("") +
-      `<line x1="0" y1="-104" x2="0" y2="104" stroke="var(--grid)"/><line x1="-104" y1="0" x2="104" y2="0" stroke="var(--grid)"/>` +
-      `<path id="rose-pl" fill="var(--trace-ours)" fill-opacity="0.35" stroke="none"/>` +
-      `<path id="rose-bl" fill="none" stroke="var(--trace-baseline)" stroke-width="1.5" stroke-dasharray="6 4"/>` +
-      `<path id="rose-pl-med" fill="none" stroke="var(--trace-ours)" stroke-width="2"/><path id="rose-bl-med" fill="none" stroke="var(--trace-baseline)" stroke-width="1.5" stroke-dasharray="6 4"/>` +
-      `<path id="rose-pl-sd" fill="none" stroke="var(--trace-ours)" stroke-width="2"/><path id="rose-bl-sd" fill="none" stroke="var(--trace-baseline)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
-    scope = new Scope($("scope"), man.fs); raster = new Raster($("raster"), man.fs);
-    new ResizeObserver(() => renderGating()).observe($("gate-svg"));
+    [bench, pairwise] = await Promise.all([getJson("data/benchmark.json"), getJson("data/pairwise.json").catch(() => null)]);
+  } catch (err) {
+    console.error(err);
+    document.body.insertAdjacentHTML("afterbegin", `<p role="alert" class="load-error">The workbench could not load its benchmark results (${String(err.message).replace(/</g, "&lt;")}). ` +
+      `Reload to try again. If it persists, serve the web/ folder and check that web/data is present (make web-data regenerates it). <button type="button" class="key" onclick="location.reload()">Reload</button></p>`);
+    return;
+  }
+  readUrl();
+  renderBenchHeader(); bindBenchUi(); renderStatic(); renderLeaderboard();
+  setInterval(() => { stats.metricsWithoutSource = document.querySelectorAll("[data-metric]:not([data-source])").length; }, 1000);
+  // 2. the live replay: the worker compiles the WASM while the data and fonts arrive
+  try {
     worker = new Worker("js/worker.js", { type: "module" });
-    worker.onerror = (e) => { stats.consoleErrors++; $("scope-note").textContent = `Worker failed: ${e.message || "see console"}`; };
+    worker.onerror = (e) => {
+      stats.consoleErrors++;
+      S.playing = false; stats.playing = false; S.ready = false; renderControls();
+      status.idle = `Live replay stopped (${e.message || "worker error"}). Benchmark numbers are unaffected. Reload to restart it.`;
+      $("raster-status").innerHTML = `${esc(status.idle)} <button type="button" class="linkish" onclick="location.reload()">Reload</button>`;
+    };
+    const binP = fetch("data/replay.bin").then((r) => { if (!r.ok) throw new Error(`data/replay.bin: ${r.status}`); return r.arrayBuffer(); });
+    [man, build] = await Promise.all([getJson("data/replay.json"), getJson("data/build.json").catch(() => null)]);
+    const buf = await binP;
+    scope = new Scope($("scope"), man.fs); raster = new Raster($("raster"), man.fs); rose = new Rose($("rose"));
     worker.onmessage = (e) => {
       const m = e.data;
       if (m.type === "chunk") onChunk(m);
       else if (m.type === "head") { S.head = S.playing ? { head: m.head, t: performance.now() } : S.head; stats.samples = m.processed; }
-      else if (m.type === "ready") { S.ready = true; stats.ready = true; worker.postMessage({ type: "latency", d: S.dAct }); if (AUTOPLAY) { S.speed = Number(params.get("speed")) || 1; stats.speed = S.speed; worker.postMessage({ type: "speed", speed: S.speed }); seek(autoStart()); play(true); } renderBar(); }
-      else if (m.type === "ended") { if (AUTOPLAY) { restart(); play(true); } else { S.playing = false; stats.playing = false; renderBar(); } }
+      else if (m.type === "ready") {
+        S.ready = true; stats.ready = true; worker.postMessage({ type: "latency", d: S.dAct });
+        const sp = Number(params.get("speed"));
+        if (SPEEDS.includes(sp)) setSpeed(sp);
+        const t0 = Number(params.get("t"));   // ?t=seconds: start later in the session (e.g. to show the live means settling)
+        seek(params.has("t") && Number.isFinite(t0) ? Math.max(autoStart(), Math.round(t0 * man.fs)) : autoStart());
+        if (AUTOPLAY) play(true);
+        renderControls();
+      } else if (m.type === "ended") { restart(); play(true); }   // loop: the instrument never goes dark
     };
     const copy = buf.slice(0);
     worker.postMessage({ type: "init", manifest: man, buffer: copy }, [copy]);
+    data = sliceReplay(man, buf);
+    renderHeader(); bindUi(); renderControls(); renderDataView();
+    if (params.get("sources") === "1") toggleSources(true);
+    if (params.get("audit")) openAudit(`a-${params.get("audit").replace(/[^a-z]/g, "")}`);
+    // display-only centring of the raw lane: a centred 1 s moving mean is removed (the kernel input is unchanged), then the
+    // full-scale is the 99th percentile of the centred |x| and the scale bar a round value below it
+    data.rawDisp = centred(data.input, man.fs);
+    const a = Float32Array.from(data.rawDisp, (v) => Math.abs(v)).sort();
+    rawRefUv = a[Math.floor(0.999 * a.length)] || 100;   // 99.9th percentile: display clipping is an exception, labelled when it happens
+    barUv = [10, 20, 50, 100, 200, 500, 1000].filter((v) => v <= rawRefUv).pop() || 10;
+    await document.fonts.ready;   // bundled Plex (font-display: block) before any canvas text is drawn
     requestAnimationFrame(frame);
-    setInterval(() => { stats.metricsWithoutSource = document.querySelectorAll("[data-metric]:not([data-source])").length; }, 1000);
   } catch (err) {
     console.error(err);
-    document.body.insertAdjacentHTML("afterbegin", `<p role="alert" class="note">Data failed to load: ${String(err.message).replace(/</g, "&lt;")}. Run the export (make web-data).</p>`);
+    const what = err instanceof TypeError ? "data/replay.bin could not be fetched" : err.message;
+    document.body.classList.add("replay-offline");
+    $("badge-replay").lastChild.textContent = "LIVE REPLAY UNAVAILABLE";
+    $("well-loading").innerHTML = `<span>Live replay unavailable (${esc(what)}).<br>The benchmark results are unaffected. If Reload fails, run make web-data and serve web/ again.</span> <button type="button" class="key" onclick="location.reload()">Reload</button>`;
+    for (const el of document.querySelectorAll(".dclass.live")) { el.classList.replace("live", "off"); el.firstChild.textContent = el.closest("#p-rose") ? "NO REPLAY" : "REPLAY UNAVAILABLE "; }
+    $("rose-stats").textContent = "No live triggers: replay unavailable.";
+    $("sat-state").textContent = ""; $("t-now").textContent = "—";
+    // live-only controls go inert; latency stays, because it also re-ranks the benchmark
+    for (const el of document.querySelectorAll("#btn-play, #btn-restart, #scrub, #speed-seg button, #gate-seg button, #base-select")) el.disabled = true;
+    $("controls").classList.add("offline");
+    status.idle = "Live replay could not start; see the message above.";
+    $("raster-status").textContent = status.idle;
   }
 }
 boot();
