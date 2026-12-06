@@ -361,7 +361,9 @@ h1 { margin-top: 14px; font: 700 46px/1.05 var(--font-display); letter-spacing: 
 .rose-stats .v[data-lv] { background: linear-gradient(var(--cobalt), var(--cobalt)) right bottom / calc(var(--p, 0) * 100%) 2px no-repeat; }
 
 /* 02: the live signal chassis */
-.studio .panel { overflow: hidden; border-top-color: var(--orange); }
+.studio .panel { overflow: visible; border-top-color: var(--orange); }
+.studio .well { border-radius: calc(var(--r-plate) - 2px) calc(var(--r-plate) - 2px) 0 0; overflow: hidden; }
+.studio .dock { border-radius: 0 0 calc(var(--r-plate) - 1px) calc(var(--r-plate) - 1px); }
 .studio .panel::before { display: none; }
 .well { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto var(--scope-h) var(--raster-h) auto; grid-template-areas: "bar" "scope" "raster" "foot"; background: var(--well); }
 .screen-bar {
@@ -743,3 +745,15 @@ table.keys td { padding: 4px 0; color: var(--ink-2); font-size: var(--t-small); 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+/* ---------------- interactive polish: scroll progress, reveal, spotlight, ping ---------------- */
+.scroll-prog { position: absolute; left: 0; right: 0; bottom: -2px; height: 2.5px; background: linear-gradient(90deg, #FF5500, #38E8C6); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
+.panel.will-reveal { opacity: 0; transform: translateY(22px) scale(0.992); transition: opacity 560ms var(--ease), transform 620ms var(--ease); }
+.panel.in-view { opacity: 1; transform: none; }
+.panel::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 280ms var(--ease); background: radial-gradient(480px circle at var(--mx, 50%) var(--my, 50%), rgba(37, 99, 235, 0.06), transparent 65%); }
+.panel:hover::after { opacity: 1; }
+.th-trough { pointer-events: auto; cursor: pointer; transition: r 180ms var(--ease), fill 180ms var(--ease); }
+.th-trough:hover { r: 6.5; fill: var(--cobalt); }
+#header #btn-sound .snd-wave { opacity: 0.3; transition: opacity 180ms var(--ease); }
+#header #btn-sound[aria-pressed="true"] { background: var(--orange-btn); border-color: #FF874D; color: #FFFFFF; }
+#header #btn-sound[aria-pressed="true"] .snd-wave { opacity: 1; }
+#lb-table thead th.c-wh .term { white-space: nowrap; }
