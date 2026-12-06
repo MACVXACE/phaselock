@@ -745,34 +745,145 @@ table.keys td { padding: 4px 0; color: var(--ink-2); font-size: var(--t-small); 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-/* ---------------- interactive polish: scroll progress, reveal, spotlight, ping ---------------- */
-.scroll-prog { position: absolute; left: 0; right: 0; bottom: -2px; height: 2.5px; background: linear-gradient(90deg, #FF5500, #38E8C6); transform-origin: 0 50%; transform: scaleX(0); pointer-events: none; }
-.panel.will-reveal { opacity: 0; transform: translateY(22px) scale(0.992); transition: opacity 560ms var(--ease), transform 620ms var(--ease); }
-.panel.in-view { opacity: 1; transform: none; }
-.panel::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 280ms var(--ease); background: radial-gradient(480px circle at var(--mx, 50%) var(--my, 50%), rgba(37, 99, 235, 0.06), transparent 65%); }
+/* ---------------- flagship glass, radar motion, floating nav, ripple & z-index fixes ---------------- */
+#bg-waves { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; }
+body { background-color: #D6E4FF; }
+
+/* Fix 02 LIVE SIGNAL badge clipping behind .well */
+.panel-idx { z-index: 8; }
+.studio .panel { overflow: visible; }
+.studio .well { border-radius: calc(var(--r-plate) - 2px) calc(var(--r-plate) - 2px) 0 0; overflow: hidden; }
+.studio .dock { border-radius: 0 0 calc(var(--r-plate) - 1px) calc(var(--r-plate) - 1px); }
+
+/* Bold cobalt-to-orange hero display headline */
+.hero-head h1 {
+  background: linear-gradient(112deg, #071748 0%, #1D4ED8 54%, #FF5500 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 4px;
+}
+.eyebrow {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 4px 16px -6px rgba(29, 78, 216, 0.25);
+}
+.eyebrow::before { animation: beacon 2.2s ease-in-out infinite; }
+@keyframes beacon {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 85, 0, 0.7); }
+  60% { box-shadow: 0 0 0 8px rgba(255, 85, 0, 0); }
+}
+
+/* Sculpted frosted glass instrument plates with flowing cobalt-to-orange top rail */
+.panel {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid rgba(157, 187, 244, 0.75);
+  border-top: 3.5px solid transparent;
+  background-image: linear-gradient(rgba(255,255,255,0.88), rgba(246,250,255,0.84)), linear-gradient(90deg, #1D4ED8, #0891B2, #FF5500, #1D4ED8);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  background-size: 100% 100%, 240% 100%;
+  animation: rail-flow 9s linear infinite;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease;
+  will-change: transform;
+}
+@keyframes rail-flow { to { background-position: 0 0, 240% 0; } }
+.panel:hover {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.98) inset, 0 26px 56px -18px rgba(16, 42, 110, 0.36), 0 0 0 1px rgba(29, 78, 216, 0.2);
+}
+.panel::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  transition: opacity 280ms var(--ease);
+  background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 50%), rgba(37, 99, 235, 0.09), rgba(255, 85, 0, 0.04) 40%, transparent 70%);
+}
 .panel:hover::after { opacity: 1; }
-.th-trough { pointer-events: auto; cursor: pointer; transition: r 180ms var(--ease), fill 180ms var(--ease); }
-.th-trough:hover { r: 6.5; fill: var(--cobalt); }
+
+/* Dramatic Phase Dial sweeping cobalt-orange radar ring & live trigger shockwave */
+@keyframes spin-radar { to { transform: rotate(360deg); } }
+@keyframes dial-breathe {
+  0%, 100% { box-shadow: 0 0 0 2px var(--hair-2), 0 0 0 9px rgba(235, 243, 255, 0.9), 0 20px 48px -12px rgba(29, 78, 216, 0.35), 0 0 38px rgba(255, 85, 0, 0.16); }
+  50% { box-shadow: 0 0 0 2px var(--cobalt), 0 0 0 12px rgba(225, 236, 255, 0.95), 0 26px 56px -10px rgba(29, 78, 216, 0.45), 0 0 56px rgba(255, 85, 0, 0.28); }
+}
+@keyframes bezel-shock {
+  0% { opacity: 0.95; transform: scale(0.98); box-shadow: 0 0 24px rgba(255, 85, 0, 0.55); }
+  100% { opacity: 0; transform: scale(1.14); box-shadow: 0 0 0 rgba(255, 85, 0, 0); }
+}
+.rose-wrap { animation: dial-breathe 3.8s ease-in-out infinite; }
+.rose-wrap::before {
+  content: ""; position: absolute; inset: -10px; border-radius: 50%; padding: 3px; pointer-events: none;
+  background: conic-gradient(from 0deg, transparent 0deg 210deg, rgba(29, 78, 216, 0.65) 305deg, #FF5500 352deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: spin-radar 4.5s linear infinite;
+}
+.rose-wrap::after {
+  content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2.5px solid #FF5500;
+  opacity: 0; transform: scale(0.98); pointer-events: none;
+}
+.rose-wrap.fire-pulse::after { animation: bezel-shock 720ms cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* Header scroll progress bar + Sound Ping button */
+.scroll-prog {
+  position: absolute; left: 0; right: 0; bottom: -2px; height: 3px;
+  background: linear-gradient(90deg, #FF5500, #38E8C6, #60A5FA);
+  transform-origin: 0 50%; transform: scaleX(0); pointer-events: none;
+}
 #header #btn-sound .snd-wave { opacity: 0.3; transition: opacity 180ms var(--ease); }
-#header #btn-sound[aria-pressed="true"] { background: var(--orange-btn); border-color: #FF874D; color: #FFFFFF; }
+#header #btn-sound[aria-pressed="true"] { background: var(--orange-btn); border-color: #FF874D; color: #FFFFFF; box-shadow: 0 0 18px rgba(255, 85, 0, 0.45); }
 #header #btn-sound[aria-pressed="true"] .snd-wave { opacity: 1; }
+
+/* Dramatic scroll unblur & glide choreography + leaderboard cascade */
+.panel.will-reveal { opacity: 0; filter: blur(6px); transform: translateY(44px) scale(0.96); transition: opacity 680ms var(--ease), transform 760ms cubic-bezier(0.16, 1, 0.3, 1), filter 680ms ease; }
+.panel.in-view { opacity: 1; filter: blur(0px); transform: none; }
+@keyframes row-in {
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: none; }
+}
+#lb-table tbody tr { transition: transform 180ms var(--ease), box-shadow 180ms var(--ease); }
+#lb-table tbody tr:hover { transform: translateX(4px); }
 #lb-table thead th.c-wh .term { white-space: nowrap; }
 
-/* ---------------- visible above-the-fold motion & tactile depth ---------------- */
-@keyframes dial-breathe {
-  0%, 100% { box-shadow: 0 0 0 2px var(--hair-2), 0 0 0 8px #EBF3FF, 0 18px 42px -12px rgba(29, 78, 216, 0.34), 0 0 36px rgba(255, 85, 0, 0.14); }
-  50% { box-shadow: 0 0 0 2px var(--cobalt), 0 0 0 10px #E1ECFF, 0 22px 50px -10px rgba(29, 78, 216, 0.44), 0 0 48px rgba(255, 85, 0, 0.24); }
-}
-@keyframes spin-slow { to { transform: rotate(360deg); } }
-.rose-wrap { animation: dial-breathe 4.2s ease-in-out infinite; }
-.rose-wrap::before {
-  content: ""; position: absolute; inset: -7px; border-radius: 50%; pointer-events: none;
-  border: 1.5px dashed rgba(29, 78, 216, 0.35);
-  animation: spin-slow 48s linear infinite;
-}
-.panel { transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, border-color 220ms ease; will-change: transform; }
-.panel:hover { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 22px 48px -16px rgba(16, 42, 110, 0.34), 0 4px 12px rgba(29, 78, 216, 0.12); }
-.hl-num { transition: transform 260ms var(--spring), box-shadow 260ms ease; }
-.result:hover .hl-num { transform: scale(1.08); box-shadow: 0 12px 26px -6px rgba(255, 85, 0, 0.68); }
+/* Rank medallion & registration seal hover lift */
+.hl-num { transition: transform 280ms var(--spring), box-shadow 280ms ease; }
+.result:hover .hl-num { transform: scale(1.1) rotate(-4deg); box-shadow: 0 14px 28px -6px rgba(255, 85, 0, 0.72); }
 .seal .osf { transition: transform 240ms var(--ease), box-shadow 240ms var(--ease); }
-.seal:hover .osf { transform: translateY(-2px); box-shadow: inset 0 0 0 3px var(--plate), inset 0 0 0 4px var(--cobalt), 0 10px 22px -10px rgba(29, 78, 216, 0.35); }
+.seal:hover .osf { transform: translateY(-3px); box-shadow: inset 0 0 0 3px var(--plate), inset 0 0 0 4px var(--cobalt), 0 14px 26px -10px rgba(29, 78, 216, 0.4); }
+
+/* Clickable Alpha Thread jump nodes */
+.th-trough { pointer-events: auto; cursor: pointer; transition: r 180ms var(--ease), fill 180ms var(--ease); }
+.th-trough:hover { r: 7; fill: var(--cobalt); }
+
+/* Floating Glass Section Switcher Dock */
+#float-nav {
+  position: fixed; right: 20px; bottom: 20px; z-index: 25;
+  display: flex; gap: 4px; padding: 5px;
+  border-radius: 999px;
+  background: rgba(16, 42, 110, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(191, 214, 255, 0.28);
+  box-shadow: 0 14px 36px -8px rgba(10, 29, 78, 0.45);
+}
+#float-nav button {
+  border: 0; border-radius: 999px; padding: 7px 13px;
+  background: transparent; color: #CFE0FF;
+  font: 600 12px/1 var(--font-mono); letter-spacing: 0.04em;
+  cursor: pointer; transition: background-color 220ms var(--ease), color 220ms var(--ease), transform 140ms var(--ease);
+}
+#float-nav button:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.14); }
+#float-nav button.active { background: var(--orange-btn); color: #FFFFFF; box-shadow: 0 4px 12px -2px rgba(255, 85, 0, 0.55); }
+@media (max-width: 780px) { #float-nav { display: none; } }
+
+/* Tactile click ripple */
+.click-rip {
+  position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px;
+  border-radius: 50%; background: rgba(255, 255, 255, 0.55); pointer-events: none;
+  animation: rip-out 500ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes rip-out {
+  from { transform: scale(0.4); opacity: 0.85; }
+  to { transform: scale(11); opacity: 0; }
+}
