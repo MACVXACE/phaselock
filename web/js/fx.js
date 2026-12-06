@@ -317,3 +317,16 @@ if (liveLamp) {
     if (liveLamp.classList.contains("hit")) fireEffects();
   }).observe(liveLamp, { attributes: true, attributeFilter: ["class"] });
 }
+
+// 11. Story & About link in the header bar
+const hdrActs = document.querySelector(".hdr-actions");
+if (hdrActs && !document.getElementById("btn-story")) {
+  const link = document.createElement("a");
+  link.className = "key ghost";
+  link.id = "btn-story";
+  link.href = "about.html";
+  link.style.textDecoration = "none";
+  link.title = "Read the interactive scroll story & architecture guide";
+  link.innerHTML = `<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h9a2 2 0 0 1 2 2v9H6a2 2 0 0 0-2 2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 8h4.5M7.5 11h3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Story</span>`;
+  hdrActs.prepend(link);
+}
