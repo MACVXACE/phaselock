@@ -1,11 +1,31 @@
-// Interactive motion & sensory polish for the Phase-Dial Instrument:
-// 1. Sliding cobalt/teal segmented pills
-// 2. Scroll-linked Alpha Thread with clickable jump nodes (01–04)
-// 3. Header scroll progress bar & smooth panel reveal choreography
-// 4. Cursor-reactive spotlight sheen on instrument plates
-// 5. Optional Web Audio API trough-trigger ping (muted by default, zero external assets)
+// High-craft motion engine for PHASELOCK:
+// 1. Choreographed above-the-fold hero stagger entrance
+// 2. Smooth sliding cobalt/teal segmented pills
+// 3. Live oscillating + scroll-linked Alpha Thread with clickable jump nodes
+// 4. Interactive 3D perspective tilt + cursor-tracking border/surface light on panels
+// 5. Scroll-triggered scale/glide choreography & header progress bar
+// 6. Optional Web Audio API trough-trigger ping (muted by default)
 
-// 1. Segmented keys sliding pill
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// 1. Choreographed Hero Entrance (runs immediately on load)
+if (!reduced) {
+  const heroTargets = document.querySelectorAll(".eyebrow, .hero-head h1, .hero-head .thesis, .dial-panel, .result, .rose-card, .seal");
+  heroTargets.forEach((el, idx) => {
+    el.style.opacity = "0";
+    el.style.transform = "translateY(24px) scale(0.985)";
+    el.style.transition = `opacity 680ms cubic-bezier(0.16, 1, 0.3, 1) ${idx * 75}ms, transform 760ms cubic-bezier(0.16, 1, 0.3, 1) ${idx * 75}ms`;
+  });
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    heroTargets.forEach((el) => {
+      el.style.opacity = "1";
+      el.style.transform = "none";
+    });
+    setTimeout(() => heroTargets.forEach((el) => { el.style.transition = ""; el.style.transform = ""; }), 1400);
+  }));
+}
+
+// 2. Segmented keys sliding pill
 function place(seg) {
   let pill = seg.querySelector(":scope > .seg-pill");
   if (!pill) { pill = document.createElement("span"); pill.className = "seg-pill"; pill.setAttribute("aria-hidden", "true"); seg.prepend(pill); }
@@ -25,7 +45,7 @@ for (const seg of document.querySelectorAll(".seg")) {
 document.fonts?.ready.then(() => document.querySelectorAll(".seg").forEach(place));
 requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add("fx-ready")));
 
-// 2. Scroll progress bar along the royal cobalt header
+// 3. Header scroll progress bar
 const header = document.getElementById("header");
 let progBar = null;
 if (header) {
@@ -35,9 +55,9 @@ if (header) {
   header.appendChild(progBar);
 }
 
-// 3. Alpha thread with clickable jump nodes
+// 4. Alpha thread with clickable jump nodes
 const svg = document.getElementById("thread"), main = document.getElementById("main");
-const X0 = 24, A = 8, CYCLE = 140;
+const X0 = 24, A = 9, CYCLE = 140;
 let top0 = 0, built = false;
 function build() {
   const panels = [...main.querySelectorAll(":scope > .band > .panel")];
@@ -65,7 +85,7 @@ function build() {
   const marks = document.getElementById("th-marks");
   marks.innerHTML = panels.map((p, i) => {
     const y = ys[i], reach = p.getBoundingClientRect().left - sr.left;
-    return `<line class="th-tie" x1="${X0 - A}" y1="${y}" x2="${reach.toFixed(1)}" y2="${y}"/><circle class="th-trough" data-jump="${i}" cx="${X0 - A}" cy="${y}" r="4.5"/>`;
+    return `<line class="th-tie" x1="${X0 - A}" y1="${y}" x2="${reach.toFixed(1)}" y2="${y}"/><circle class="th-trough" data-jump="${i}" cx="${X0 - A}" cy="${y}" r="5"/>`;
   }).join("");
   marks.querySelectorAll("[data-jump]").forEach((node) => {
     node.addEventListener("click", () => {
@@ -91,30 +111,40 @@ new ResizeObserver(() => build()).observe(main);
 document.fonts?.ready.then(build);
 build();
 
-// 4. Scroll-reveal choreography for panels
-if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+// 5. Scroll-reveal choreography for lower sections
+if ("IntersectionObserver" in window && !reduced) {
   const panels = document.querySelectorAll(".band > .panel");
   const io = new IntersectionObserver((entries) => {
     for (const e of entries) {
       if (e.isIntersecting) { e.target.classList.add("in-view"); io.unobserve(e.target); }
     }
-  }, { threshold: 0.08, rootMargin: "0px 0px -30px 0px" });
+  }, { threshold: 0.06, rootMargin: "0px 0px -24px 0px" });
   panels.forEach((p, i) => {
     if (i === 0) p.classList.add("in-view");
     else { p.classList.add("will-reveal"); io.observe(p); }
   });
 }
 
-// 5. Subtle cursor-reactive spotlight on panels
-for (const panel of document.querySelectorAll(".panel")) {
-  panel.addEventListener("pointermove", (e) => {
-    const r = panel.getBoundingClientRect();
-    panel.style.setProperty("--mx", `${((e.clientX - r.left) / r.width) * 100}%`);
-    panel.style.setProperty("--my", `${((e.clientY - r.top) / r.height) * 100}%`);
-  });
+// 6. Interactive 3D perspective tilt + cursor spotlight on instrument plates
+if (!reduced) {
+  for (const panel of document.querySelectorAll(".panel")) {
+    panel.addEventListener("pointermove", (e) => {
+      const r = panel.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      panel.style.setProperty("--mx", `${px * 100}%`);
+      panel.style.setProperty("--my", `${py * 100}%`);
+      const rx = (0.5 - py) * 2.2;
+      const ry = (px - 0.5) * 2.2;
+      panel.style.transform = `perspective(1400px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    });
+    panel.addEventListener("pointerleave", () => {
+      panel.style.transform = "";
+    });
+  }
 }
 
-// 6. Optional Web Audio API trough-trigger ping (muted by default)
+// 7. Optional Web Audio API trough-trigger ping
 const actions = document.querySelector(".hdr-actions");
 if (actions && (window.AudioContext || window.webkitAudioContext)) {
   let ctx = null, soundOn = false, lastPing = 0;
