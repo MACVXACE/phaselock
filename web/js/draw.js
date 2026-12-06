@@ -1,7 +1,11 @@
-// Canvas 2D renderers for the recessed live-signal well (DESIGN.md v0.4): scope (2 s sweep), trigger raster (with fire pulse
-// rings at the playhead) and the polar phase rose. All drawn at devicePixelRatio. Colours come from the CSS tokens.
+// Canvas 2D renderers for the live instrument (v0.4 behaviour): scope (2 s sweep with a phosphor write head), trigger raster (with
+// fire pulse rings at the playhead) and the polar phase rose (with a ripple when a PHASELOCK trigger lands), drawn on the dark well
+// with thin luminous lines (raw EEG in alabaster, PHASELOCK in vermilion-amber, the baseline in ice blue, gating in emerald). All
+// drawn at devicePixelRatio. Colours come from the CSS tokens. The glow is decoration only: it never moves or reshapes a trace.
+// Linked highlights: the raster and rose take a hovered lane (leaderboard row), the gate key's hover (gate-closed stretches turn
+// teal), a hovered trigger (its rose wedge) and a hovered rose wedge (the triggers that landed in it).
 import { FIRE, ABS_WARMUP, ABS_GATE } from "./core.js";
-import { BINS } from "./circ.js";
+import { BINS, binOf } from "./circ.js";
 
 const WIN_S = 2, AHEAD_S = 0.2, RAW_FRAC = 0.45;   // the kernel's estimate (the thing under test) gets the larger band           // 2 s: ~20 alpha cycles across the scope, so phase is readable; 0.2 s erase gap ahead
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(`--${n}`).trim();
@@ -85,7 +89,7 @@ function graticule(g, w, h, T, bands) {
   }
 }
 
-const WELL = ["well", "well-2", "well-grid", "well-grid-2", "well-ink", "well-muted", "trace-raw", "vermilion-well", "cobalt-well", "font-sans", "font-mono"];
+const WELL = ["well", "well-2", "well-grid", "well-grid-2", "well-ink", "well-muted", "trace-raw", "vermilion-well", "cobalt-well", "teal-well", "vermilion-text", "font-sans", "font-mono"];
 
 export class Scope {
   constructor(canvas, fs) {
@@ -132,7 +136,7 @@ export class Scope {
       const sg = { ...seg, b: Math.min(seg.b, cur + 1) };
       if (sg.b <= sg.a) return;
       g.save(); g.beginPath(); g.rect(0, 0, w, rawH); g.clip();
-      g.strokeStyle = T["trace-raw"]; g.fillStyle = T["trace-raw"]; g.lineWidth = 1; g.globalAlpha *= 0.9;
+      g.strokeStyle = T["trace-raw"]; g.fillStyle = T["trace-raw"]; g.lineWidth = 1; g.globalAlpha *= 0.75;   // dense raw EEG reads as a texture, not a black block
       strokeDecimated(g, sg, w, win, (i) => s.raw[i], yRaw);
       g.restore();
       const lanes = [[s.lane, s.dTot, 1]];
@@ -143,7 +147,7 @@ export class Scope {
         if (up.b <= up.a) continue;
         g.save(); g.beginPath(); g.rect(0, rawH, w, h - rawH); g.clip();
         g.globalAlpha = (older ? 0.7 : 1) * a;
-        g.strokeStyle = T["vermilion-well"]; g.fillStyle = T["vermilion-well"]; g.lineWidth = 2;
+        g.strokeStyle = T["vermilion-well"]; g.fillStyle = T["vermilion-well"]; g.lineWidth = 1.75;
         strokeDecimated(g, up, w, win, recon(L, dT), yBp);
         g.restore();
       }
@@ -152,6 +156,31 @@ export class Scope {
 
     const L = s.lane, cur0 = segs[segs.length - 1];
     const xc = ((cur - cur0.base) / win) * w;
+    // phosphor: the newest 120 ms of both traces are redrawn brighter with a glow that fades toward the past, and the write head
+    // carries a lit dot on each trace (same samples, same decimation; only brightness changes)
+    const t0 = Math.max(cur0.a, cur - Math.round(0.12 * fs) + 1);
+    if (cur >= t0) {
+      const K = 4, plV = L ? recon(L, s.dTot) : null;
+      for (let k = 0; k < K; k++) {
+        const a = t0 + Math.floor((k * (cur + 1 - t0)) / K), b = Math.min(cur + 1, t0 + Math.floor(((k + 1) * (cur + 1 - t0)) / K) + 1);
+        if (b <= a) continue;
+        const sg = { a, b, base: cur0.base }, al = (k + 1) / K;
+        g.save(); g.beginPath(); g.rect(0, 0, w, rawH); g.clip();
+        g.globalAlpha = al; g.strokeStyle = T["well-ink"]; g.fillStyle = T["well-ink"]; g.lineWidth = 1.25; g.shadowColor = T["trace-raw"]; g.shadowBlur = 6;
+        strokeDecimated(g, sg, w, win, (i) => s.raw[i], yRaw); g.restore();
+        const up = L ? { ...sg, b: Math.min(b, L.avail) } : null;
+        if (up && up.b > up.a) {
+          g.save(); g.beginPath(); g.rect(0, rawH, w, h - rawH); g.clip();
+          g.globalAlpha = al; g.strokeStyle = T["vermilion-well"]; g.fillStyle = T["vermilion-well"]; g.lineWidth = 2.25; g.shadowColor = T["vermilion-well"]; g.shadowBlur = 12;
+          strokeDecimated(g, up, w, win, plV, yBp); g.restore();
+        }
+      }
+      const head = (x, y, col, r, blur) => { g.save(); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = blur; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.restore(); };
+      const rv = s.raw[cur];
+      if (rv === rv) head(xc, Math.max(6, Math.min(rawH - 6, yRaw(rv))), T["well-ink"], 2.5, 10);
+      const pv = plV && cur < L.avail ? plV(cur) : NaN;
+      if (pv === pv) head(xc, Math.max(rawH + 6, Math.min(h - 6, yBp(pv))), T["vermilion-well"], 3.5, 16);
+    }
     // dotted sinusoid at the tracked frequency, ahead of the cursor (not the AR forecast)
     if (L && cur < L.avail && !(L.kflags[cur] & ABS_WARMUP) && L.amp[cur] > 0) {
       g.save(); g.beginPath(); g.rect(0, rawH, w, h - rawH); g.clip();
@@ -165,7 +194,7 @@ export class Scope {
       g.stroke(); g.restore();
     }
     // playhead: hairline with a cap marker
-    g.fillStyle = T["well-ink"]; g.globalAlpha = 0.9;
+    g.fillStyle = T["well-ink"]; g.globalAlpha = 0.8;
     g.fillRect(Math.round(xc) - 0.75, 0, 1.5, h);
     g.beginPath(); g.moveTo(xc - 5, 0); g.lineTo(xc + 5, 0); g.lineTo(xc, 6); g.closePath(); g.fill();
     g.globalAlpha = 1;
@@ -177,17 +206,23 @@ export class Scope {
     g.beginPath(); g.moveTo(14.5, rawH - 12 - barPx); g.lineTo(14.5, rawH - 12); g.moveTo(11, rawH - 12 - barPx + 0.5); g.lineTo(18, rawH - 12 - barPx + 0.5); g.moveTo(11, rawH - 11.5); g.lineTo(18, rawH - 11.5); g.stroke();
     g.font = `500 12px ${mono}`;
     chip(g, `${s.barUv} µV`, 22, rawH - 12 - barPx / 2 + 4, T["well-muted"], T.well);
-    g.font = `600 12px ${sans}`; g.letterSpacing = "0.06em";
-    chip(g, "RAW EEG", 10, 22, T["well-ink"], T.well);
-    g.font = `500 12px ${sans}`; g.letterSpacing = "0px";
-    if (w >= 640) chip(g, `${s.channel || ""} · 1 s mean removed · clipped at ±${Math.round(s.rawRefUv)} µV for display`, 10 + g.measureText("RAW EEG").width + 30, 22, T["well-muted"], T.well);
-    g.font = `600 12px ${sans}`; g.letterSpacing = "0.06em";
-    chip(g, w >= 760 ? "PHASELOCK  KERNEL ALPHA ESTIMATE" : "PHASELOCK ESTIMATE", 10, rawH + 22, T["vermilion-well"], T.well);
+    // labels in sentence case, untracked; the channel caption takes a second row when the screen is too narrow for one
+    g.font = `600 12px ${sans}`;
+    const rawLbl = "Raw EEG", rawEnd = 10 + g.measureText(rawLbl).width + 10;
+    chip(g, rawLbl, 10, 22, T["well-ink"], T.well);
     g.font = `500 12px ${sans}`;
-    chip(g, w >= 760 ? "Dotted: sinusoid at the tracked frequency, not the AR forecast" : "Dotted: sinusoid, not AR forecast", w - 10, rawH + 22, T["well-muted"], T.well, "right");
+    const cap = `${s.channel || ""} · 1 s mean removed · clipped at ±${Math.round(s.rawRefUv)} µV for display`;
+    const pausedW = s.paused ? 70 : 0;
+    if (rawEnd + 12 + g.measureText(cap).width + 10 + pausedW <= w - 10) chip(g, cap, rawEnd + 12, 22, T["well-muted"], T.well);
+    else chip(g, cap, 10, 44, T["well-muted"], T.well);
+    g.font = `600 12px ${sans}`;
+    const plLong = "PHASELOCK kernel alpha estimate", dotLong = "Dotted: sinusoid at the tracked frequency, not the AR forecast";
+    const longFits = 10 + g.measureText(plLong).width + 40 + g.measureText(dotLong).width + 20 <= w;
+    chip(g, longFits ? plLong : "PHASELOCK estimate", 10, rawH + 22, T["vermilion-text"], T.well);
+    g.font = `500 12px ${sans}`;
+    chip(g, longFits ? dotLong : "Dotted: sinusoid, not AR forecast", w - 10, rawH + 22, T["well-muted"], T.well, "right");
     if (clipped) chip(g, "Peaks clipped for display (not kernel SAT)", w - 10, h - 30, T["well-ink"], T.well, "right");
-    if (s.paused) { g.font = `600 12px ${sans}`; g.letterSpacing = "0.08em"; chip(g, "PAUSED", w - 10, 22, T["well-ink"], T.well, "right"); g.letterSpacing = "0px"; }
-    g.letterSpacing = "0px";
+    if (s.paused) { g.font = `600 12px ${sans}`; chip(g, "Paused", w - 10, 22, T["well-ink"], T.well, "right"); }
     g.font = `400 12px ${mono}`;
     for (let k = 1; k < WIN_S * 2; k++) chip(g, `${(k / 2).toFixed(1)} s`, (k / (WIN_S * 2)) * w + 3, h - 8, T["well-muted"], T.well);
     return { w, h };
@@ -209,7 +244,9 @@ export class Raster {
   }
   laneGeom(h) { const pad = 8, laneH = Math.floor((h - pad * 2) / 2); return { pad, laneH }; }
 
-  /** lanes: [{name, bytes, ours, alpha}] (two per role during a gate crossfade). s: {cursor, validStart, motion, now} */
+  /** lanes: [{name, bytes, ours, alpha}] (two per role during a gate crossfade). s: {cursor, validStart, motion, now} and the linked
+   *  highlights: hot ("pl" | "bl": the other lane recedes), gateHot (gate-closed stretches in teal), fireMatch(bytes, i) (triggers in a
+   *  hovered rose wedge stay bright, the rest recede), hotFire {ours, i} (the hovered trigger is boxed). */
   draw(lanes, s) {
     const { g, w, h, dpr } = setupCanvas(this.canvas);
     const T = this.t, fs = this.fs;
@@ -231,7 +268,7 @@ export class Raster {
 
     for (const ln of lanes) {
       const y0 = laneY(ln.ours), col = ln.ours ? T["vermilion-well"] : T["cobalt-well"];
-      g.save(); g.globalAlpha = ln.alpha ?? 1;
+      g.save(); g.globalAlpha = (ln.alpha ?? 1) * (s.hot && (s.hot === "pl") !== ln.ours ? 0.3 : 1);
       g.strokeStyle = col; g.fillStyle = col;
       segs.forEach((seg, si) => {
         const dim = si < segs.length - 1 ? 0.7 : 1;
@@ -240,25 +277,27 @@ export class Raster {
         let run = -1;
         const flush = (cEnd) => {
           if (run < 0) return;
-          g.save(); g.globalAlpha *= 0.95 * dim; g.fillStyle = T["well-muted"];
-          g.fillRect(run, y0 + laneH - 10, Math.max(1, cEnd - run - 1), 3);
+          g.save(); g.globalAlpha *= 0.95 * dim; g.fillStyle = s.gateHot ? T["teal-well"] : T["well-muted"];
+          g.fillRect(run, y0 + laneH - (s.gateHot ? 11 : 10), Math.max(1, cEnd - run - 1), s.gateHot ? 5 : 3);
           g.restore(); run = -1;
         };
         for (let c = c0; c < c1; c++) {
           const i0 = Math.max(seg.a, Math.ceil(seg.base + c * spp)), i1 = Math.min(b, Math.ceil(seg.base + (c + 1) * spp));
-          let fire = false, closed = 0, valid = 0;
+          let fire = false, fi = -1, closed = 0, valid = 0;
           for (let i = i0; i < i1; i++) {
             if (i < s.validStart) continue;
             const v = ln.bytes[i];
             valid++;
-            if (v & FIRE) { fire = true; break; }
+            if (v & FIRE) { fire = true; fi = i; break; }
             if (v & ABS_GATE) closed++;
           }
           if (fire) {
             flush(c);
-            g.save(); g.globalAlpha *= dim;
+            const m = s.fireMatch ? s.fireMatch(ln.bytes, fi) : null;
+            g.save(); g.globalAlpha *= dim * (m === false ? 0.2 : 1);
             if (ln.ours) g.fillRect(c - 0.5, y0 + 6, 2.5, laneH - 18);
             else { g.setLineDash([4, 3]); g.lineWidth = 2; g.beginPath(); g.moveTo(c + 0.5, y0 + 6); g.lineTo(c + 0.5, y0 + laneH - 12); g.stroke(); }
+            if (m === true) { g.fillStyle = T["well-ink"]; g.fillRect(c - 2, y0 + 1, 5, 3); }   // in the hovered wedge
             g.restore();
           } else if (valid && closed * 2 >= valid) { if (run < 0) run = c; }
           else flush(c);
@@ -296,12 +335,20 @@ export class Raster {
       g.beginPath(); g.arc(r.x, r.y, 4 + p * 13, 0, Math.PI * 2); g.stroke(); g.restore();
     }
 
+    // the hovered trigger, boxed (its rose wedge is lit at the same time)
+    if (s.hotFire) {
+      const seg = segs.find((sg) => s.hotFire.i >= sg.a && s.hotFire.i < sg.b);
+      if (seg) {
+        const x = ((s.hotFire.i - seg.base) / win) * w, y0 = laneY(s.hotFire.ours);
+        g.save(); g.strokeStyle = T["well-ink"]; g.lineWidth = 1.5; g.strokeRect(Math.round(x) - 4.5, y0 + 2.5, 9, laneH - 12); g.restore();
+      }
+    }
     // playhead and lane labels
     const xc = ((cur - segs[segs.length - 1].base) / win) * w;
     g.fillStyle = T["well-ink"]; g.globalAlpha = 0.9; g.fillRect(Math.round(xc) - 0.75, 0, 1.5, h); g.globalAlpha = 1;
     g.font = `600 12px ${T["font-sans"]}`;
     const base = lanes.find((l) => !l.ours && (l.alpha === undefined || l.alpha >= 0.5)) || lanes.find((l) => !l.ours);
-    chip(g, "PHASELOCK", 10, pad + 18, T["vermilion-well"], T.well);
+    chip(g, "PHASELOCK", 10, pad + 18, T["vermilion-text"], T.well);
     if (base) chip(g, base.name, 10, pad + laneH + 18, T["cobalt-well"], T.well);
   }
   resetPulses() { this.rings = []; this.last = null; }
@@ -331,8 +378,18 @@ export class Rose {
     this.disp = { pl: new Float64Array(BINS), bl: new Float64Array(BINS) };
     this.target = { pl: new Int32Array(BINS), bl: new Int32Array(BINS) };
     this.flash = new Float64Array(BINS); this.maxDisp = 1; this.last = 0; this.stats = null;
-    this.endAlign = matchMedia("(min-width: 1061px) and (min-aspect-ratio: 1/1)");   // two-column layout: the disc sits right, beside the card title
+    this.geo = null; this.hot = null; this.hotKey = null; this.hotLane = null;   // linked highlights, set by the page
   }
+  /** Displayed wedge of a 10-degree bin (at projector size the rose draws 30-degree wedges), of an error in degrees, of a canvas point. */
+  wedgeOfBin(b) { return this.small ? Math.floor(((b + 1) % BINS) / 3) % 12 : b; }
+  wedgeOf(deg) { return this.wedgeOfBin(binOf(deg)); }
+  wedgeAt(x, y) {
+    const G = this.geo; if (!G) return null;
+    const dx = x - G.cx, dy = y - G.cy, r = Math.hypot(dx, dy);
+    return r < 4 || r > G.R + 9 ? null : this.wedgeOf((Math.atan2(dx, -dy) * 180) / Math.PI);
+  }
+  /** [from, to] in degrees from the trough (negative = before) of a displayed wedge. */
+  wedgeSpan(k) { const nb = this.small ? BINS / 3 : BINS, span = 360 / nb, c = (k - nb / 2) * span; return [c - span / 2, c + span / 2]; }
   setTarget(pl, bl, stats, now, fresh) {
     if (!fresh) for (let b = 0; b < BINS; b++) if (pl[b] > this.target.pl[b]) this.flash[b] = now;
     this.target.pl.set(pl); this.target.bl.set(bl); this.stats = stats;
@@ -347,15 +404,14 @@ export class Rose {
       tmax = Math.max(tmax, this.target[key][b]);
     }
     this.maxDisp += (tmax - this.maxDisp) * k;
-    const Rw = Math.min(w, h) / 2 - 1, R = Math.max(8, Rw - 9), cx = this.endAlign.matches ? w - Rw - 1 : w / 2, cy = h / 2;
+    const Rw = Math.min(w, h) / 2 - 1, R = Math.max(8, Rw - 9), cx = w / 2, cy = h / 2;
+    this.geo = { cx, cy, R };
     g.clearRect(0, 0, w, h);
     if (Rw < 20) return;
     g.save(); g.translate(cx, cy);
-    // the recessed circular well: obsidian disc, inner shade, hairline bezel
-    const rg = g.createRadialGradient(0, -Rw * 0.2, Rw * 0.1, 0, 0, Rw);
-    rg.addColorStop(0, T["well-2"]); rg.addColorStop(1, T.well);
-    g.fillStyle = rg; g.beginPath(); g.arc(0, 0, Rw, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, Rw - 1, 0, Math.PI * 2); g.stroke();
+    // the dial face on the screen: one flat disc, a hairline rim, no shading
+    g.fillStyle = T["well-2"]; g.beginPath(); g.arc(0, 0, Rw, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = T["well-grid-2"]; g.lineWidth = 1; g.beginPath(); g.arc(0, 0, Rw - 0.5, 0, Math.PI * 2); g.stroke();
     // calibration: rings at 25/50/75/100% of the max count (area scale), crosshair, 10-degree ticks, 30-degree majors
     const small = R < 70; this.small = small;   // projector size: fewer rings and ticks, a denser PHASELOCK fill, a lighter baseline outline
     g.strokeStyle = T["well-grid-2"]; g.lineWidth = 1;
@@ -384,10 +440,10 @@ export class Rose {
       const c = pl[i]; if (c <= 0.01) continue;
       const r = R * Math.sqrt(Math.min(1, c / max));
       wedgeN(i, r);
-      g.fillStyle = T["vermilion-well"]; g.globalAlpha = small ? 0.75 : 0.5; g.fill();
+      g.fillStyle = T["vermilion-well"]; g.globalAlpha = (small ? 0.75 : 0.5) * (this.hotLane === "bl" ? 0.3 : 1); g.fill();
       const fl = motion && fa[i] ? Math.max(0, 1 - (now - fa[i]) / 700) : 0;
-      if (fl > 0) { g.fillStyle = T["well-ink"]; g.globalAlpha = 0.45 * fl; g.fill(); }
-      g.globalAlpha = 0.9; g.strokeStyle = fl > 0 ? T["well-ink"] : T["vermilion-well"]; g.lineWidth = 1 + fl * 1.5; g.stroke();
+      if (fl > 0) { g.fillStyle = T["vermilion-text"]; g.globalAlpha = 0.35 * fl; g.fill(); }   // a landing deepens its wedge
+      g.globalAlpha = 0.9 * (this.hotLane === "bl" ? 0.3 : 1); g.strokeStyle = fl > 0 ? T["well-ink"] : T["vermilion-well"]; g.lineWidth = 1 + fl * 1.5; g.stroke();
     }
     g.globalAlpha = 1;
     if (small) {   // trough caret at 12 o'clock
@@ -403,9 +459,19 @@ export class Rose {
       sparks.set(deg, Math.max(sparks.get(deg) || 0, fl));
     }
     for (const [deg, fl] of sparks) {
-      const a = deg * Math.PI / 180, rr = R + 2;
+      const a = deg * Math.PI / 180, rr = R + 2, x = rr * Math.sin(a), y = -rr * Math.cos(a);
       g.globalAlpha = fl; g.fillStyle = T["vermilion-well"];
-      g.beginPath(); g.arc(rr * Math.sin(a), -rr * Math.cos(a), 2 + 3 * fl, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(x, y, 2 + 3 * fl, 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 0.7 * fl; g.strokeStyle = T["vermilion-well"]; g.lineWidth = 1.25;   // a ripple spreads from the spark
+      g.beginPath(); g.arc(x, y, 3 + 14 * easeOut(1 - fl), 0, Math.PI * 2); g.stroke();
+    }
+    if (motion) {   // and the newest landing sends one faint shockwave out from the hub
+      let newest = 0; for (let b = 0; b < BINS; b++) newest = Math.max(newest, this.flash[b]);
+      const p = newest ? (now - newest) / 700 : 1;
+      if (p >= 0 && p < 1) {
+        g.globalAlpha = 0.4 * (1 - p); g.strokeStyle = T["vermilion-well"]; g.lineWidth = 1.5;
+        g.beginPath(); g.arc(0, 0, Math.min(R + 6, R * (0.1 + 0.95 * easeOut(p))), 0, Math.PI * 2); g.stroke();
+      }
     }
     g.globalAlpha = 1;
     // baseline as a dashed outline (at projector size, its median tick alone carries it)
@@ -418,7 +484,18 @@ export class Rose {
         if (b === 0 && off === -5) g.moveTo(x, y); else g.lineTo(x, y);
       }
     }
-    g.closePath(); g.strokeStyle = T["cobalt-well"]; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]);
+    g.closePath(); g.strokeStyle = T["cobalt-well"]; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.globalAlpha = this.hotLane === "pl" ? 0.3 : 1; g.stroke(); g.setLineDash([]); g.globalAlpha = 1;
+    }
+    // linked highlight: the hovered wedge (or the wedge of the hovered raster trigger), and that trigger's exact phase on the rim
+    const hk = this.hotKey ?? (this.hot ? this.wedgeOf(this.hot.deg) : null);
+    if (hk !== null) {
+      wedgeN(hk, R); g.fillStyle = T["well-ink"]; g.globalAlpha = 0.1; g.fill();
+      g.globalAlpha = 1; g.strokeStyle = T["well-ink"]; g.lineWidth = 1.5; g.stroke();
+    }
+    if (this.hot) {
+      const a = (this.hot.deg * Math.PI) / 180, r0 = R + 1, r1 = R + 8, da = 4 / r1;
+      g.fillStyle = this.hot.ours ? T["vermilion-well"] : T["cobalt-well"];
+      g.beginPath(); g.moveTo(r0 * Math.sin(a), -r0 * Math.cos(a)); g.lineTo(r1 * Math.sin(a - da), -r1 * Math.cos(a - da)); g.lineTo(r1 * Math.sin(a + da), -r1 * Math.cos(a + da)); g.closePath(); g.fill();
     }
     // circular-median ticks
     const tick = (st, col, dash) => {

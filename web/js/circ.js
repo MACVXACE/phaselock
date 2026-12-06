@@ -9,6 +9,16 @@ const TARGET = 32768;                    // pi = trough
 export const errDeg = (angle) => ((((angle - TARGET + 32768) & 0xffff) - 32768) * 360) / 65536;
 export const binOf = (deg) => (Math.floor((deg + 5 + 180) / 10) % BINS + BINS) % BINS;
 
+/** Phase error (degrees) of the trigger fired at sample i of a packed gate lane, or null if i did not fire or its actuation time
+ *  (i + offset + dTot) falls outside the scored window. The rose accumulates exactly these values; the UI uses the same function
+ *  to point from one raster trigger to its rose wedge (binOf) and back. */
+export function fireErr(lane, gt2, i, dTot, validStart, validEnd) {
+  const b = lane[i];
+  if (!(b & FIRE)) return null;
+  const t = i + ((b & OFFSET_BIT) ? 1 : 0) + dTot;
+  return t >= validStart && t < validEnd ? errDeg(gt2[t]) : null;
+}
+
 export class RoseAcc {
   constructor() { this.reset(); }
   reset() { this.counts = new Int32Array(BINS); this.s = 0; this.c = 0; this.n = 0; this.abs = 0; this.errs = []; this.scanned = 0; }
@@ -19,11 +29,8 @@ export class RoseAcc {
   /** Scan a packed gate lane (n-length uint8) from this.scanned up to `upTo` fire samples; actuation = i + offset + dTot. */
   scan(lane, gt2, upTo, dTot, validStart, validEnd) {
     for (let i = this.scanned; i < upTo; i++) {
-      const b = lane[i];
-      if (b & FIRE) {
-        const t = i + ((b & OFFSET_BIT) ? 1 : 0) + dTot;
-        if (t >= validStart && t < validEnd) this.add(errDeg(gt2[t]));
-      }
+      const e = fireErr(lane, gt2, i, dTot, validStart, validEnd);
+      if (e !== null) this.add(e);
     }
     this.scanned = Math.max(this.scanned, upTo);
   }
