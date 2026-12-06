@@ -757,3 +757,22 @@ table.keys td { padding: 4px 0; color: var(--ink-2); font-size: var(--t-small); 
 #header #btn-sound[aria-pressed="true"] { background: var(--orange-btn); border-color: #FF874D; color: #FFFFFF; }
 #header #btn-sound[aria-pressed="true"] .snd-wave { opacity: 1; }
 #lb-table thead th.c-wh .term { white-space: nowrap; }
+
+/* ---------------- visible above-the-fold motion & tactile depth ---------------- */
+@keyframes dial-breathe {
+  0%, 100% { box-shadow: 0 0 0 2px var(--hair-2), 0 0 0 8px #EBF3FF, 0 18px 42px -12px rgba(29, 78, 216, 0.34), 0 0 36px rgba(255, 85, 0, 0.14); }
+  50% { box-shadow: 0 0 0 2px var(--cobalt), 0 0 0 10px #E1ECFF, 0 22px 50px -10px rgba(29, 78, 216, 0.44), 0 0 48px rgba(255, 85, 0, 0.24); }
+}
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.rose-wrap { animation: dial-breathe 4.2s ease-in-out infinite; }
+.rose-wrap::before {
+  content: ""; position: absolute; inset: -7px; border-radius: 50%; pointer-events: none;
+  border: 1.5px dashed rgba(29, 78, 216, 0.35);
+  animation: spin-slow 48s linear infinite;
+}
+.panel { transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, border-color 220ms ease; will-change: transform; }
+.panel:hover { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.95) inset, 0 22px 48px -16px rgba(16, 42, 110, 0.34), 0 4px 12px rgba(29, 78, 216, 0.12); }
+.hl-num { transition: transform 260ms var(--spring), box-shadow 260ms ease; }
+.result:hover .hl-num { transform: scale(1.08); box-shadow: 0 12px 26px -6px rgba(255, 85, 0, 0.68); }
+.seal .osf { transition: transform 240ms var(--ease), box-shadow 240ms var(--ease); }
+.seal:hover .osf { transform: translateY(-2px); box-shadow: inset 0 0 0 3px var(--plate), inset 0 0 0 4px var(--cobalt), 0 10px 22px -10px rgba(29, 78, 216, 0.35); }
