@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Story &amp; Architecture · PHASELOCK causal alpha-trough benchmark</title>
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/IBMPlexSans-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/IBMPlexSans-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/IBMPlexSans-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/IBMPlexMono-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/SpaceGrotesk-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/display-font.css">
+<link rel="stylesheet" href="css/about.css">
+</head>
+<body>
+<canvas id="story-bg" aria-hidden="true"></canvas>
+<div id="curtain" aria-hidden="true"></div>
+
+<header id="top">
+  <div class="bar">
+    <a class="brand-link" href="index.html" aria-label="Back to live workbench">
+      <svg class="mark" viewBox="0 0 28 28" aria-hidden="true">
+        <circle cx="14" cy="14" r="12.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M4.5 14c2.4 0 3.2-5.6 5.6-5.6s3.2 11.2 5.6 11.2 3.2-5.6 5.6-5.6 1.6 0 2.2 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        <circle cx="15.7" cy="19.6" r="2.3" class="mark-dot"/>
+      </svg>
+      <span class="brand">PHASELOCK <span class="brand-sub">story &amp; audit</span></span>
+    </a>
+    <nav class="jump-pills" aria-label="Story chapters">
+      <button type="button" data-go="0" class="active">01 Signal</button>
+      <button type="button" data-go="1">02 Causality</button>
+      <button type="button" data-go="2">03 Kernel</button>
+      <button type="button" data-go="3">04 Benchmark</button>
+      <button type="button" data-go="4">05 Verdicts</button>
+      <button type="button" data-go="5">06 Gating</button>
+    </nav>
+    <a class="cta-btn portal-link" href="index.html">Launch Live Workbench <span aria-hidden="true">&rarr;</span></a>
+  </div>
+  <span class="scroll-rail" id="scroll-rail" aria-hidden="true"></span>
+</header>
+
+<main>
+  <section class="intro">
+    <div class="intro-inner">
+      <p class="eyebrow">Pre-registered OSF 4r79m (erratum 1 pending) &middot; OpenNeuro ds004148 &middot; 40 held-out subjects</p>
+      <h1>Why hitting the bottom of a brainwave is harder than it looks&mdash;and why our own method lost.</h1>
+      <p class="lede">PHASELOCK is an open, leakage-free benchmark of seven causal alpha-trough triggering algorithms paired with a deterministic, fixed-point C11 kernel running live in WebAssembly. Scroll through the physics, the kernel architecture, and the honest held-out findings before opening the live oscilloscope.</p>
+      <div class="stat-strip">
+        <div class="pill-stat"><span class="k">Target rhythm</span><span class="v num">8&ndash;12 Hz</span></div>
+        <div class="pill-stat"><span class="k">Held-out test</span><span class="v num">40 subjects</span></div>
+        <div class="pill-stat accent"><span class="k">Measured rank (10 ms)</span><span class="v num">5 of 7</span></div>
+        <div class="pill-stat teal"><span class="k">Amplitude gate gain</span><span class="v num">8.2&deg;</span></div>
+      </div>
+      <div class="intro-actions">
+        <button type="button" class="btn-primary" id="btn-begin">Explore the Story <span aria-hidden="true">&darr;</span></button>
+        <a class="btn-secondary portal-link" href="index.html">Skip Straight to Live Workbench <span aria-hidden="true">&rarr;</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="scrolly" id="scrolly">
+    <div class="chapters">
+      <article class="chapter active" data-step="0">
+        <p class="ch-tag"><span class="num">01</span> The Neuroscience Problem</p>
+        <h2>Catching the alpha trough, not the peak.</h2>
+        <p>Over the occipital cortex (channel <span class="mono">Oz &minus; mean(TP9, TP10)</span>), the human brain generates an <strong>8 to 12 Hz alpha rhythm</strong>. In closed-loop acoustic stimulation and related closed-loop TMS-EEG workflows, the timing of a stimulus relative to that wave shapes the neural response.</p>
+        <p>Every algorithm in this benchmark shares one concrete goal: predict the wave causally and fire at the <strong>trough (0&deg;, 12 o'clock on the phase dial)</strong> while avoiding the wrong half of the cycle (the peak at 180&deg;).</p>
+        <div class="fact-box">
+          <strong>Strict scope:</strong> All data in this benchmark is awake, eyes-closed resting EEG from OpenNeuro <span class="mono">ds004148</span> (500 Hz); <em>not sleep onset</em>. Browser replay is open-loop&mdash;no stimulus, no brain in the loop, and no evoked response.
+        </div>
+      </article>
+
+      <article class="chapter" data-step="1">
+        <p class="ch-tag"><span class="num">02</span> Causality &amp; Latency Physics</p>
+        <h2>At 10 Hz, every 1 ms of delay costs 3.6&deg; of phase.</h2>
+        <p>Offline analysis can look backward and forward across a recording with zero-phase filters. A live trigger cannot see the future&mdash;and three physical limits collide at once:</p>
+        <ul class="clean-list">
+          <li><strong>Causal filter phase bend:</strong> A narrow 2nd-order 8&ndash;12 Hz band-pass filter swings up to 90&deg; across the band, so a 1 Hz frequency drift creates 40&deg; to 50&deg; of bias without compensation.</li>
+          <li><strong>Actuation delay (<span class="mono">D<sub>tot</sub></span>):</strong> A 10 ms actuation delay costs <strong>36&deg;</strong> at 10 Hz unless the algorithm predicts ahead. Counting the 1-sample comparison convention (2 ms at 500 Hz), total delay in the primary cell is <strong>12 ms</strong>.</li>
+          <li><strong>Jitter floor:</strong> Hardware actuation jitter of <span class="mono">&sigma; = 3 ms</span> imposes an irreducible floor of <span class="mono">360&deg; &middot; f &middot; &sigma; = 10.8&deg;</span> at 10 Hz.</li>
+        </ul>
+      </article>
+
+      <article class="chapter" data-step="2">
+        <p class="ch-tag"><span class="num">03</span> Inside the C11 Fixed-Point Kernel</p>
+        <h2>Twelve deterministic stages. Zero floats. Zero heap.</h2>
+        <p>PHASELOCK repurposes a recursive fixed-point <strong>DCD-RLS autoregressive predictor</strong> into a 12-stage causal pipeline written in C11 (<span class="mono">int64</span> arithmetic plus <span class="mono">__builtin_clz*</span>). Every narrowing store saturates, every right shift rounds via <span class="mono">asr_round()</span>, and outputs are SHA-256 bit-identical across native C, Python <span class="mono">ctypes</span>, and WebAssembly.</p>
+        <div class="spec-grid">
+          <div><span class="sk">Frozen AR config</span><span class="sv num">L 16 · P 9 · D 2</span></div>
+          <div><span class="sk">Arm64 host memory</span><span class="sv num">4,736 B / ch</span></div>
+          <div><span class="sk">T9 fidelity (dev)</span><span class="sv num">1.14&deg; p99 · 52.4 dB</span></div>
+          <div><span class="sk">HOST timing (M2)</span><span class="sv num">p50 0.54 &micro;s · p99 0.79 &micro;s</span></div>
+        </div>
+        <p class="fine">Measured on a MacBook Air M2 (<span class="mono">HOST</span> timing, max 56 &micro;s including OS pre-emption; not a worst-case execution time). No MCU measurement and no power figure are claimed; execution time is data-dependent due to DCD early exit and two 64-bit integer divides.</p>
+      </article>
+
+      <article class="chapter" data-step="3">
+        <p class="ch-tag"><span class="num">04</span> Pre-Registered Blind Benchmark</p>
+        <h2>Seven methods. Forty held-out subjects. One shared gate.</h2>
+        <p>Before opening any test data, the protocol (<span class="mono">SPEC v0.4</span>, frozen hash <span class="mono">80db4f10</span>) was filed at <strong>OSF 4r79m (erratum 1 pending)</strong>. Twenty development subjects tuned the grids; forty held-out test subjects were scored once&mdash;calibrating on Session <span class="mono">S1</span> and scoring Session <span class="mono">S3</span> a month later against a 5-filter zero-phase ground truth (<span class="mono">GT2</span>).</p>
+        <p>Every method received the exact same byte-identical shared amplitude gate (<span class="mono">pl_gate_schedule</span>) and latency compensation. At the registered <strong>10 ms</strong> cell, <strong>Burg-AR (26.96&deg;)</strong> and <strong>c-ecHT (27.10&deg;)</strong> led in a descriptive tie, while <strong>PHASELOCK placed 5th of 7 (31.78&deg;)</strong>.</p>
+        <div class="fact-box">
+          <strong>Latency nuance:</strong> From 0 to 20 ms, the six baselines lose <strong>4.0&deg; to 6.7&deg;</strong> (yield not matched; <span class="mono">&sigma; = 3 ms</span> jitter adds 1.1&deg; to 2.0&deg; at 10 ms). PHASELOCK alone got worse at 0 ms (<strong>33.97&deg;, rank 6 of 7</strong>; all methods were tuned at 10 ms). Toggle <strong>10 ms / 0 ms</strong> on the stage to watch the ranks shift.
+        </div>
+      </article>
+
+      <article class="chapter" data-step="4">
+        <p class="ch-tag"><span class="num">05</span> Pre-Registered Verdicts</p>
+        <h2>Two registered hypotheses. Both lost&mdash;and published openly.</h2>
+        <div class="verdict-cards">
+          <div class="vcard">
+            <div class="vtop"><span class="vid">H1a</span><span class="stamp">LOSS</span><span class="vsub">Estimator vs c-ecHT</span></div>
+            <p class="vbig">4.2&deg; <span>worse (HL)</span></p>
+            <p class="vdesc">4.7&deg; worse by mean difference. 95% interval (one-sided 97.5% bounds): <strong>3.5&deg; to 5.0&deg; worse</strong> (p = 1). PHASELOCK had lower error on 1 of 40 subjects.</p>
+          </div>
+          <div class="vcard">
+            <div class="vtop"><span class="vid">H1b</span><span class="stamp">LOSS</span><span class="vsub">Own gate vs shared gate</span></div>
+            <p class="vbig">1.2 pp <span>worse</span></p>
+            <p class="vdesc">More wrong-half-cycle pulses on the forehead proxy channel (<span class="mono">Fpz &minus; mean(TP9, TP10)</span>, matched S1 trigger count). 95% interval (one-sided 97.5% bounds): <strong>0.4 to 2.1 pp worse</strong> (p = 0.998; lower error on 10 of 40 subjects).</p>
+          </div>
+        </div>
+        <p class="fine"><strong>OSF 4r79m (erratum 1 pending, submitted 2026-11-30):</strong> corrects the T9 amplitude-SNR floor wording (31&ndash;34 dB stated vs 53&ndash;64 dB measured), updates the +8 fractional-bit bound table, fixes an off-by-one in the HL confidence bound, and marks the late DCD-RLS vs Yule-Walker dev ablation exploratory. No hypothesis, frozen config, or verdict flag changed.</p>
+      </article>
+
+      <article class="chapter" data-step="5">
+        <p class="ch-tag"><span class="num">06</span> The Surprising Takeaway</p>
+        <h2>Deciding <em>when</em> to fire dwarfs the gap among top estimators.</h2>
+        <p>Without matching trigger rate, gating cuts error by 5.5&deg; to 8.5&deg; across methods while roughly halving yield (<span class="mono">c-ecHT 0.74 &rarr; 0.40</span>). Comparing fairly on the PHASELOCK lane at <strong>matched yield (&approx; 0.34)</strong> tells the real story:</p>
+        <ul class="clean-list">
+          <li><strong>Random gate:</strong> <span class="mono">40.0&deg;</span> mean circular error.</li>
+          <li><strong>Shared amplitude gate:</strong> <span class="mono">31.8&deg;</span>&mdash;an <strong>8.2&deg; gain</strong> over chance.</li>
+          <li><strong>Oracle gate:</strong> <span class="mono">25.8&deg;</span>&mdash;a further <strong>6.0&deg; of headroom</strong> (an oracle gate is a gate that knows the true future amplitude).</li>
+        </ul>
+        <p>Both the <strong>8.2&deg; gain</strong> and the <strong>6.0&deg; headroom</strong> exceed the entire <strong>2.1&deg; spread</strong> separating the top three estimators (Burg-AR, c-ecHT, ecHT). Caveat: part of any gating gain may reflect ground-truth phase being more reliable at high alpha amplitude, and most methods (PHASELOCK included) sat on tuning-grid edges with no stimulation artifact or blanking simulated.</p>
+      </article>
+    </div>
+
+    <aside class="stage-col" aria-label="Interactive story visualization">
+      <div class="stage-frame">
+        <div class="stage-head">
+          <div class="stage-title-wrap">
+            <span class="stage-idx num" id="stage-idx">01</span>
+            <h3 id="stage-title">Alpha rhythm &amp; trough target</h3>
+          </div>
+          <div class="stage-ctrl" id="stage-ctrl" hidden>
+            <button type="button" data-cell="10" class="on">10 ms (registered)</button>
+            <button type="button" data-cell="0">0 ms</button>
+          </div>
+          <span class="stage-badge" id="stage-badge">LIVE ILLUSTRATION</span>
+        </div>
+        <div class="stage-canvas-wrap">
+          <canvas id="stage-canvas" role="img" aria-label="Animated story diagram synced to the current chapter"></canvas>
+        </div>
+        <div class="stage-foot">
+          <p id="stage-caption">Trough = 0&deg; (12 o'clock). Peak = 180&deg; (wrong half of the alpha cycle).</p>
+          <div class="stage-dots" id="stage-dots" aria-hidden="true"></div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <section class="finale">
+    <div class="finale-card">
+      <p class="eyebrow">Compiled C11 &rarr; WebAssembly &middot; Replayed sub-36 S3 &middot; 58 automated web checks</p>
+      <h2>Inspect the live Phase-Dial Instrument yourself.</h2>
+      <p class="finale-sub">Watch the compiled C11 kernel replay real held-out EEG sample by sample in your browser, toggle latencies, listen to trough triggers with Ping, hover every number in Sources mode, and audit all 40 subjects in the Provenance drawer.</p>
+      <div class="finale-actions">
+        <a class="btn-launch portal-link" href="index.html">Enter Live Phase-Dial Workbench <span aria-hidden="true">&rarr;</span></a>
+        <a class="btn-outline portal-link" href="index.html?audit=a-data">Jump Directly to 40-Subject Audit Table</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="js/about.js"></script>
+</body>
+</html>
