@@ -96,6 +96,7 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart
 // ---------------- static renders ----------------
 function renderBenchHeader() {
   $("hdr-osf").innerHTML = osfTag(bench);
+  $("rec-osf").innerHTML = osfTag(bench);   // the sealed record carries the same registration line
   $("prov-list").innerHTML = provenanceRows(bench, build, man);
   $("lb-class").innerHTML = `Benchmark, ${num("n_subjects", SRC.provenance, String(bench.n_subjects))} subjects`;
   $("hero-n").innerHTML = num("n_subjects", SRC.provenance, String(bench.n_subjects));
@@ -130,6 +131,22 @@ function renderStatic() {   // BENCHMARK text that does not depend on the contro
   $("gate-table").innerHTML = gatingTable(bench);
 }
 
+/** The hero's error axis: the seven methods as dots on the shared degree axis, PHASELOCK in orange. The dots are kept and moved
+ *  (CSS slides them) when the latency or jitter cell changes; a missing cell empties the axis. */
+function heroAxis(rows) {
+  const ax = $("hero-axis");
+  if (!rows) { ax.innerHTML = ""; return; }
+  if (!ax.querySelector(".ha-trk")) {
+    ax.innerHTML = `<span class="ha-trk">${bench.methods.map((m) => `<span class="ha-dot${m === "PHASELOCK" ? " ours" : ""}" data-m="${m}"></span>`).join("")}<span class="ha-lab">PHASELOCK</span></span>${lbAxis(bench)}`;
+  }
+  const [lo, hi] = lbDomain(bench), X = (v) => Math.max(0, Math.min(100, ((v - lo) / (hi - lo)) * 100));
+  for (const r of rows) {
+    const x = `${X(r.mean_abs_deg).toFixed(2)}%`;
+    ax.querySelector(`.ha-dot[data-m="${r.method}"]`).style.setProperty("--x", x);
+    if (r.method === "PHASELOCK") ax.querySelector(".ha-lab").style.setProperty("--x", x);
+  }
+}
+
 /** Leaderboard with a FLIP re-rank: rows slide to their new rank and dots slide along the shared axis. */
 function renderLeaderboard() {
   const body = $("lb-body"), animate = motion() && body.children.length > 0;
@@ -156,6 +173,7 @@ function renderLeaderboard() {
   hl.textContent = rank === null ? DASH : String(rank);
   if (animate && hl.textContent !== prevRank) { hl.classList.remove("tick"); void hl.offsetWidth; hl.classList.add("tick"); }
   $("hl-of").textContent = String(bench.methods.length);
+  heroAxis(rows);
   const primary = S.dAct === PRIMARY.d && S.sigma === PRIMARY.s;
   $("hero-cell").innerHTML = rows ? `Held-out mean error at the trough, <span class="nw">${primary ? "registered cell:" : "not the registered cell:"} <span class="num">${S.dAct}</span>&thinsp;ms, &sigma;&nbsp;<span class="num">${S.sigma}</span>&thinsp;ms</span>`
     : `No benchmark cell at <span class="num">${S.dAct}</span>&thinsp;ms, &sigma;&nbsp;<span class="num">${S.sigma}</span>&thinsp;ms`;
@@ -722,6 +740,9 @@ function frame(now) {
     lastScrub = now;
   }
   if (now - lastRose > 100) { updateRose(now); lastRose = now; }
+  // the dial's sweep hand: the kernel's phase estimate at the playhead, trough at 12 o'clock (at 1× only: faster replay aliases it)
+  const hi = Math.floor(shown);
+  rose.hand = S.speed === 1 && hi < L.avail && !(L.kflags[hi] & ABS_WARMUP) && L.amp[hi] > 0 ? ((((L.phase[hi] * 360) / 65536 + 180) % 360) + 360) % 360 - 180 : null;
   rose.draw(now, motion());
 }
 

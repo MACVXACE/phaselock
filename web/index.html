@@ -45,33 +45,47 @@
 </header>
 
 <main id="main">
-  <!-- Band 1: the claim and the headline result -->
-  <section class="band hero" aria-labelledby="t-hero">
+  <svg class="thread" id="thread" aria-hidden="true" focusable="false"><defs><clipPath id="thread-clip"><rect id="thread-done" x="-20" y="0" width="80" height="0"/></clipPath></defs><path class="th-base" id="th-base"/><path class="th-done" id="th-done" clip-path="url(#thread-clip)"/><g id="th-marks"></g></svg>
+
+  <!-- 01: the live phase dial is the hero; the headline result and the registration sit either side of it -->
+  <section class="band hero" aria-labelledby="t-hero" data-cycle="1">
     <h2 id="t-hero" class="visually-hidden">Headline result</h2>
-    <div class="hero-copy">
-      <p class="eyebrow rise" style="--i:0"><span class="eb-dot" aria-hidden="true"></span>Pre-registered benchmark &middot; held-out test &middot; live kernel replay</p>
-      <div class="rise" style="--i:1"><h1>Causal alpha-trough trigger benchmark &middot; 7 methods</h1></div>
-      <p class="thesis rise" style="--i:2">Seven causal methods predict the phase of the alpha rhythm (8 to 12&nbsp;Hz) and fire a stimulus at its trough, the timing problem behind closed-loop TMS-EEG and BCI. PHASELOCK is the authors' own method; this page shows where it lands, failures included.</p>
+    <div class="hero-head">
+      <p class="eyebrow">Pre-registered benchmark &middot; held-out test &middot; live kernel replay</p>
+      <h1>Causal alpha-trough trigger benchmark &middot; 7 methods</h1>
+      <p class="thesis">Seven causal methods predict the phase of the alpha rhythm (8 to 12&nbsp;Hz) and fire a stimulus at its trough, the timing problem behind closed-loop TMS-EEG and BCI. PHASELOCK is the authors' own method; this page shows where it lands, failures included.</p>
     </div>
-    <div class="stats rise sheen" style="--i:3">
-      <div class="stat stat-rank">
+    <div class="panel dial-panel">
+      <p class="panel-idx"><span class="idx">01</span>Live phase dial</p>
+      <div class="result">
+        <p class="cap">Headline result</p>
         <p class="hl"><span class="hl-name" id="hl-name">PHASELOCK:</span> <span class="hl-word">rank</span> <span class="hl-num" id="hl-rank" data-metric="headline_rank" data-source="data/benchmark.json#leaderboard">&mdash;</span> <span class="hl-of">of <span id="hl-of" data-metric="n_methods" data-source="data/benchmark.json#leaderboard">&mdash;</span></span> <span class="tag ours-tag">OURS</span></p>
         <p class="stat-k" id="hero-cell">held-out mean error at the trough</p>
+        <div class="hero-axis" id="hero-axis" aria-hidden="true"></div>
+        <p class="ha-cap">The seven methods on the shared error axis; lower is better. Orange: PHASELOCK.</p>
       </div>
-      <div class="stat">
-        <p class="stat-v osf" id="hdr-osf"></p>
+      <section class="rose-card" id="p-rose" tabindex="0" aria-labelledby="t-rose" data-key="3">
+        <div class="plate-head"><h2 id="t-rose" class="term" tabindex="0" data-tip="Each wedge counts the live triggers that landed at that phase (area ∝ count); top = the trough. Filled = PHASELOCK; the dashed baseline is drawn as an outline, or as its median tick when the rose is small. The hand is the kernel's phase estimate now (shown at 1× replay). Hover a wedge to find its triggers in the raster.">Phase rose</h2><span class="dclass live">Live</span></div>
+          <div class="rose-body">
+            <div class="rose-wrap"><canvas id="rose" role="img" aria-label="Phase rose of trigger phase error"></canvas></div>
+            <div class="rose-stats" id="rose-stats"></div>
+          </div>
+              </section>
+      <div class="seal">
+        <p class="cap">Registration</p>
+        <p class="osf" id="hdr-osf"></p>
         <p class="stat-k">Registered before the held-out test was run</p>
-      </div>
-      <div class="stat">
         <p class="stat-v"><span id="hero-n">&mdash;</span> held-out subjects</p>
         <p class="stat-k">Session S1 calibrates; S3, a month later, is scored</p>
+        <p class="dial-key"><span class="dk-t">Trough at 12 o'clock.</span> The hand is the kernel's phase estimate now; orange sparks are PHASELOCK triggers landing.</p>
       </div>
     </div>
   </section>
 
-  <!-- Band 2: the live instrument, nothing else beside it -->
-  <section class="band studio" id="p-scope" tabindex="0" aria-labelledby="t-scope" data-key="1">
-    <div class="studio-card rise" style="--i:4">
+  <!-- 02: the live signal, one held-out recording through the compiled kernel -->
+  <section class="band studio" id="p-scope" tabindex="0" aria-labelledby="t-scope" data-key="1" data-cycle="2">
+    <div class="panel">
+      <p class="panel-idx"><span class="idx">02</span>Live signal</p>
       <div class="well" id="well">
         <div class="screen-bar">
           <div class="scope-title"><h2 id="t-scope">Live EEG scope</h2><span class="dclass live">Live replay <span class="sub" id="scope-sub"></span></span></div>
@@ -82,19 +96,12 @@
         <p class="well-loading" id="well-loading">Starting the kernel&hellip;</p>
         <div class="canvas-wrap" id="scope-wrap"><canvas id="scope" role="img" aria-label="Scope: 2 second sweep of the replayed EEG, the PHASELOCK reconstruction from kernel amplitude and phase, and a dotted sinusoid at the tracked frequency (not the AR forecast)"></canvas></div>
         <div class="canvas-wrap" id="raster-wrap" tabindex="0" aria-describedby="raster-status"><canvas id="raster" role="img" aria-label="Trigger raster: fire and abstain marks for PHASELOCK and the selected baseline"></canvas></div>
-        <section class="rose-card" id="p-rose" tabindex="0" aria-labelledby="t-rose" data-key="3">
-          <div class="plate-head"><h2 id="t-rose" class="term" tabindex="0" data-tip="Each wedge counts the live triggers that landed at that phase (area ∝ count); top = the trough. Filled = PHASELOCK; the dashed baseline is drawn as an outline, or as its median tick when the rose is small. Hover a wedge to find its triggers in the raster.">Phase rose</h2><span class="dclass live">Live</span><span class="rose-cap">top = trough</span></div>
-          <div class="rose-body">
-            <div class="rose-wrap"><canvas id="rose" role="img" aria-label="Phase rose of trigger phase error"></canvas></div>
-            <div class="rose-stats" id="rose-stats"></div>
-          </div>
-        </section>
         <div class="well-foot">
           <p id="raster-status" aria-live="off">Hover the raster for trigger reasons</p>
           <p class="well-legend" aria-hidden="true"><span class="lg pl"></span>PHASELOCK, live <span class="lg bl"></span><span><span id="lg-base">c-ecHT</span>, precomputed</span> <span class="lg-ab-t"><span class="lg ab"></span>gate closed</span><b class="lg-off">Gate off</b></p>
         </div>
-      </div>
-      <div class="dock sheen">
+            </div>
+      <div class="dock">
         <div class="timeline">
           <button type="button" class="key small" id="btn-restart" title="Restart (R)" aria-label="Restart (R)">
             <svg class="ico" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4.75 10a5.25 5.25 0 1 0 1.6-3.8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/><path d="M5.6 2.9v3.6h3.6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -141,53 +148,60 @@
           </div>
         </div>
       </div>
-    </div>
-    <p class="studio-note rise" style="--i:5">One held-out recording, replayed through the compiled kernel (C11 to WebAssembly) in this browser. Open-loop: no stimulus, no brain in the loop. Only PHASELOCK runs live; the baseline lane is precomputed.</p>
+        </div>
+    <p class="studio-note">One held-out recording, replayed through the compiled kernel (C11 to WebAssembly) in this browser. Open-loop: no stimulus, no brain in the loop. Only PHASELOCK runs live; the baseline lane is precomputed.</p>
   </section>
 
-  <!-- Band 3: the held-out benchmark, full width -->
-  <section class="band board reveal" id="leaderboard" tabindex="0" aria-labelledby="t-lb" data-key="2">
-    <div class="band-head band-head-split">
-      <div>
-        <div class="band-title"><h2 id="t-lb">Held-out leaderboard</h2><span class="dclass bench" id="lb-class"></span></div>
-        <p class="band-lede">Mean circular error between the stimulus time and the true alpha trough, every method under the same shared gate. Click a baseline row to put it in the live lane above.</p>
-        <p class="lb-meta"><span class="hl-label" id="hl-label">rank</span><span class="lb-preview" id="lb-preview" hidden></span></p>
+  <!-- 03: the held-out benchmark -->
+  <section class="band board" id="leaderboard" tabindex="0" aria-labelledby="t-lb" data-key="2" data-cycle="3">
+    <div class="panel">
+      <p class="panel-idx"><span class="idx">03</span>Held-out benchmark</p>
+      <div class="band-head band-head-split">
+        <div>
+          <div class="band-title"><h2 id="t-lb">Held-out leaderboard</h2><span class="dclass bench" id="lb-class"></span></div>
+          <p class="band-lede">Mean circular error between the stimulus time and the true alpha trough, every method under the same shared gate. Click a baseline row to put it in the live lane above.</p>
+          <p class="lb-meta"><span class="hl-label" id="hl-label">rank</span><span class="lb-preview" id="lb-preview" hidden></span></p>
+        </div>
+        <div class="sig-grp">
+          <span class="lbl term" tabindex="0" id="l-sig" data-tip="Actuation jitter σ: selects a benchmark cell for the leaderboard only (cells exist at 0 and 3 ms). Hover a key to preview that cell. Key: J.">Jitter &sigma; <kbd>J</kbd></span>
+          <div class="seg small" id="sig-seg" role="group" aria-label="Actuation jitter sigma, benchmark table only"></div>
+        </div>
       </div>
-      <div class="sig-grp">
-        <span class="lbl term" tabindex="0" id="l-sig" data-tip="Actuation jitter σ: selects a benchmark cell for the leaderboard only (cells exist at 0 and 3 ms). Hover a key to preview that cell. Key: J.">Jitter &sigma; <kbd>J</kbd></span>
-        <div class="seg small" id="sig-seg" role="group" aria-label="Actuation jitter sigma, benchmark table only"></div>
+    <div class="board-plate">
+        <div class="lb-wrap" id="lb-wrap">
+          <table id="lb-table">
+            <caption class="visually-hidden">Seven methods ranked by held-out mean circular error at the trough. Dot position: mean error on a shared degree axis; lower is better.</caption>
+            <thead><tr><th scope="col" class="c-rank">#</th><th scope="col" class="c-name">Method</th><th scope="col" class="c-track" id="lb-axis"><span class="visually-hidden">Error on a degree axis</span></th><th scope="col" class="c-num"><span class="term" tabindex="0" data-tip="Mean circular error between the stimulus time and the true alpha trough, held-out test, 40 subjects. Lower is better.">Err&nbsp;&deg;</span></th><th scope="col" class="c-num"><span class="term" tabindex="0" data-tip="Realised yield: share of alpha cycles on which the method fired. Not matched across methods.">Yield</span></th><th scope="col" class="c-num c-wh"><span class="term" tabindex="0" data-tip="Wrong-half-cycle rate: share of pulses that landed on the peak half of the cycle instead of the trough half.">Wrong half&nbsp;%</span></th></tr></thead>
+            <tbody id="lb-body"></tbody>
+          </table>
+          <svg class="ties" id="lb-ties" aria-hidden="true"></svg>
+        </div>
       </div>
-    </div>
-    <div class="board-card sheen">
-      <div class="lb-wrap" id="lb-wrap">
-        <table id="lb-table">
-          <caption class="visually-hidden">Seven methods ranked by held-out mean circular error at the trough. Dot position: mean error on a shared degree axis; lower is better.</caption>
-          <thead><tr><th scope="col" class="c-rank">#</th><th scope="col" class="c-name">Method</th><th scope="col" class="c-track" id="lb-axis"><span class="visually-hidden">Error on a degree axis</span></th><th scope="col" class="c-num"><span class="term" tabindex="0" data-tip="Mean circular error between the stimulus time and the true alpha trough, held-out test, 40 subjects. Lower is better.">Err&nbsp;&deg;</span></th><th scope="col" class="c-num"><span class="term" tabindex="0" data-tip="Realised yield: share of alpha cycles on which the method fired. Not matched across methods.">Yield</span></th><th scope="col" class="c-num c-wh"><span class="term" tabindex="0" data-tip="Wrong-half-cycle rate: share of pulses that landed on the peak half of the cycle instead of the trough half.">Wrong half&nbsp;%</span></th></tr></thead>
-          <tbody id="lb-body"></tbody>
-        </table>
-        <svg class="ties" id="lb-ties" aria-hidden="true"></svg>
+      <p class="lb-note" id="lb-note"></p>
       </div>
-    </div>
-    <p class="lb-note" id="lb-note"></p>
   </section>
 
-  <!-- Band 4: what was pre-registered, and what the gate is worth -->
-  <section class="band results reveal" aria-labelledby="t-res">
-    <div class="band-head">
-      <div class="band-title"><h2 id="t-res">Pre-registered hypotheses</h2><span class="dclass bench">Benchmark</span></div>
-      <p class="band-lede">Both hypotheses were registered on OSF before the held-out test was run. Both failed, and are reported as failures.</p>
+  <!-- 04: the sealed record: what was registered, and how it came out -->
+  <section class="band record" aria-labelledby="t-res" data-cycle="4">
+    <div class="panel record-panel">
+      <p class="panel-idx"><span class="idx">04</span>Sealed record</p>
+      <div class="record-head">
+        <div class="band-title"><h2 id="t-res">Pre-registered hypotheses</h2><span class="dclass bench">Benchmark</span></div>
+        <p class="rec-osf" id="rec-osf"></p>
+        <p class="band-lede">Both hypotheses were registered on OSF before the held-out test was run. Both failed, and are reported as failures.</p>
+      </div>
+      <div class="verdicts">
+        <article class="verdict" id="v-h1a" aria-label="Hypothesis H1a"></article>
+        <article class="verdict" id="v-h1b" aria-label="Hypothesis H1b"></article>
+      </div>
+      <section class="gate-card" id="p-gate" tabindex="0" aria-labelledby="t-gate" data-key="4">
+        <div class="plate-head"><h2 id="t-gate">Gating gain</h2><span class="dclass bench" id="gate-class">Benchmark</span></div>
+        <div id="gate-meter"></div>
+      </section>
     </div>
-    <div class="verdicts">
-      <article class="verdict sheen reveal" id="v-h1a" aria-label="Hypothesis H1a"></article>
-      <article class="verdict sheen reveal" style="--d:1" id="v-h1b" aria-label="Hypothesis H1b"></article>
-    </div>
-    <section class="gate-card sheen reveal" id="p-gate" tabindex="0" aria-labelledby="t-gate" data-key="4">
-      <div class="plate-head"><h2 id="t-gate">Gating gain</h2><span class="dclass bench" id="gate-class">Benchmark</span></div>
-      <div id="gate-meter"></div>
-    </section>
   </section>
 
-  <footer class="foot-note reveal">
+  <footer class="foot-note">
     <p>Replay is open-loop recorded EEG; timing on this page is HOST timing. Every number carries its results file: press <kbd>S</kbd> for Sources, <kbd>D</kbd> for the audit tables, <kbd>?</kbd> for keys and terms.</p>
   </footer>
 </main>

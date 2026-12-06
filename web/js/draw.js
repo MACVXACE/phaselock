@@ -1,7 +1,7 @@
-// Canvas 2D renderers for the live instrument (v0.4 behaviour): scope (2 s sweep with a phosphor write head), trigger raster (with
-// fire pulse rings at the playhead) and the polar phase rose (with a ripple when a PHASELOCK trigger lands), drawn on the dark well
-// with thin luminous lines (raw EEG in alabaster, PHASELOCK in vermilion-amber, the baseline in ice blue, gating in emerald). All
-// drawn at devicePixelRatio. Colours come from the CSS tokens. The glow is decoration only: it never moves or reshapes a trace.
+// Canvas 2D renderers for the live instrument (v0.4 behaviour): scope (2 s sweep with a marked write head), trigger raster (with
+// fire pulse rings at the playhead) and the phase dial (the polar rose with a sweep hand at the kernel's phase estimate and a ripple
+// when a PHASELOCK trigger lands), drawn on white with thin crisp lines: raw EEG in navy, PHASELOCK in signal orange, the baseline
+// in cobalt, gating in teal. All drawn at devicePixelRatio. Colours come from the CSS tokens; orange text uses its darker text token.
 // Linked highlights: the raster and rose take a hovered lane (leaderboard row), the gate key's hover (gate-closed stretches turn
 // teal), a hovered trigger (its rose wedge) and a hovered rose wedge (the triggers that landed in it).
 import { FIRE, ABS_WARMUP, ABS_GATE } from "./core.js";
@@ -156,31 +156,12 @@ export class Scope {
 
     const L = s.lane, cur0 = segs[segs.length - 1];
     const xc = ((cur - cur0.base) / win) * w;
-    // phosphor: the newest 120 ms of both traces are redrawn brighter with a glow that fades toward the past, and the write head
-    // carries a lit dot on each trace (same samples, same decimation; only brightness changes)
-    const t0 = Math.max(cur0.a, cur - Math.round(0.12 * fs) + 1);
-    if (cur >= t0) {
-      const K = 4, plV = L ? recon(L, s.dTot) : null;
-      for (let k = 0; k < K; k++) {
-        const a = t0 + Math.floor((k * (cur + 1 - t0)) / K), b = Math.min(cur + 1, t0 + Math.floor(((k + 1) * (cur + 1 - t0)) / K) + 1);
-        if (b <= a) continue;
-        const sg = { a, b, base: cur0.base }, al = (k + 1) / K;
-        g.save(); g.beginPath(); g.rect(0, 0, w, rawH); g.clip();
-        g.globalAlpha = al; g.strokeStyle = T["well-ink"]; g.fillStyle = T["well-ink"]; g.lineWidth = 1.25; g.shadowColor = T["trace-raw"]; g.shadowBlur = 6;
-        strokeDecimated(g, sg, w, win, (i) => s.raw[i], yRaw); g.restore();
-        const up = L ? { ...sg, b: Math.min(b, L.avail) } : null;
-        if (up && up.b > up.a) {
-          g.save(); g.beginPath(); g.rect(0, rawH, w, h - rawH); g.clip();
-          g.globalAlpha = al; g.strokeStyle = T["vermilion-well"]; g.fillStyle = T["vermilion-well"]; g.lineWidth = 2.25; g.shadowColor = T["vermilion-well"]; g.shadowBlur = 12;
-          strokeDecimated(g, up, w, win, plV, yBp); g.restore();
-        }
-      }
-      const head = (x, y, col, r, blur) => { g.save(); g.fillStyle = col; g.shadowColor = col; g.shadowBlur = blur; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.restore(); };
-      const rv = s.raw[cur];
-      if (rv === rv) head(xc, Math.max(6, Math.min(rawH - 6, yRaw(rv))), T["well-ink"], 2.5, 10);
-      const pv = plV && cur < L.avail ? plV(cur) : NaN;
-      if (pv === pv) head(xc, Math.max(rawH + 6, Math.min(h - 6, yBp(pv))), T["vermilion-well"], 3.5, 16);
-    }
+    // the write head: a dot on each trace at the playhead (no glow)
+    const head = (x, y, col, r) => { g.save(); g.fillStyle = T.well; g.beginPath(); g.arc(x, y, r + 1.5, 0, Math.PI * 2); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); g.restore(); };
+    const rv = cur >= cur0.a ? s.raw[cur] : NaN;
+    if (rv === rv) head(xc, Math.max(6, Math.min(rawH - 6, yRaw(rv))), T["trace-raw"], 2.5);
+    const pv = L && cur < L.avail && cur >= cur0.a ? recon(L, s.dTot)(cur) : NaN;
+    if (pv === pv) head(xc, Math.max(rawH + 6, Math.min(h - 6, yBp(pv))), T["vermilion-well"], 3.5);
     // dotted sinusoid at the tracked frequency, ahead of the cursor (not the AR forecast)
     if (L && cur < L.avail && !(L.kflags[cur] & ABS_WARMUP) && L.amp[cur] > 0) {
       g.save(); g.beginPath(); g.rect(0, rawH, w, h - rawH); g.clip();
@@ -379,6 +360,7 @@ export class Rose {
     this.target = { pl: new Int32Array(BINS), bl: new Int32Array(BINS) };
     this.flash = new Float64Array(BINS); this.maxDisp = 1; this.last = 0; this.stats = null;
     this.geo = null; this.hot = null; this.hotKey = null; this.hotLane = null;   // linked highlights, set by the page
+    this.hand = null; this.handPrev = null;   // the sweep hand: phase estimate now, degrees from the trough (set by the page; null = hidden)
   }
   /** Displayed wedge of a 10-degree bin (at projector size the rose draws 30-degree wedges), of an error in degrees, of a canvas point. */
   wedgeOfBin(b) { return this.small ? Math.floor(((b + 1) % BINS) / 3) % 12 : b; }
@@ -497,6 +479,23 @@ export class Rose {
       g.fillStyle = this.hot.ours ? T["vermilion-well"] : T["cobalt-well"];
       g.beginPath(); g.moveTo(r0 * Math.sin(a), -r0 * Math.cos(a)); g.lineTo(r1 * Math.sin(a - da), -r1 * Math.cos(a - da)); g.lineTo(r1 * Math.sin(a + da), -r1 * Math.cos(a + da)); g.closePath(); g.fill();
     }
+    // the sweep hand: the kernel's phase estimate now, with a faint sector back to where it was a frame ago (it turns about 60° per
+    // frame at 10 Hz and 60 fps, so the sector is the hand's travel, not decoration)
+    if (this.hand !== null) {
+      const a = (this.hand * Math.PI) / 180, p = this.handPrev;
+      if (motion && p !== null) {
+        const d = ((this.hand - p + 540) % 360) - 180;
+        if (d > 0 && d < 150) {
+          const a0 = (p * Math.PI) / 180 - Math.PI / 2, a1 = a - Math.PI / 2;
+          g.fillStyle = T["cobalt-well"]; g.globalAlpha = 0.08;
+          g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, R, a0, a1); g.closePath(); g.fill(); g.globalAlpha = 1;
+        }
+      }
+      g.strokeStyle = T["well-ink"]; g.lineWidth = 1.5; g.lineCap = "round";
+      g.beginPath(); g.moveTo(0, 0); g.lineTo((R + 5) * Math.sin(a), -(R + 5) * Math.cos(a)); g.stroke(); g.lineCap = "butt";
+      g.fillStyle = T["well-ink"]; g.beginPath(); g.arc(0, 0, 3.5, 0, Math.PI * 2); g.fill();
+    }
+    this.handPrev = this.hand;
     // circular-median ticks
     const tick = (st, col, dash) => {
       if (!st || st.median === null) return;
