@@ -1,5 +1,5 @@
 // Registration status, docs/GATE_LOG.md (W4-1): update this string when OSF approves the erratum.
-export const OSF_ERRATUM = "erratum 1 submitted 2026-11-30, pending OSF approval";
+export const OSF_ERRATUM = "erratum 1 approved 2026-11-30";
 // Pure view builders for the BENCHMARK-class panels: leaderboard, H1a/H1b lines, gating effect, data tables.
 // Every number is read from data/benchmark.json (exported from benchmarks/results/*). Builders return HTML/SVG strings so that
 // the Node tests can check them without a DOM. Every numeric element carries data-metric and data-source.
@@ -23,7 +23,7 @@ export const SRC = {
 export const PRIMARY = { d: 10, s: 0 };
 
 /** Short erratum status for the header tag, derived from OSF_ERRATUM so the two never disagree. */
-export const erratumShort = () => OSF_ERRATUM.replace(/ submitted \d{4}-\d{2}-\d{2}, pending OSF approval$/, " pending");
+export const erratumShort = () => OSF_ERRATUM.replace(/ (?:submitted \d{4}-\d{2}-\d{2}, pending OSF approval|approved \d{4}-\d{2}-\d{2})$/, m => m.includes("approved") ? " approved" : " pending");
 
 /** Header tag: OSF id with its erratum status (the full status string is the title). */
 export function osfTag(bench) {

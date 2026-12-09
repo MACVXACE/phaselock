@@ -67,7 +67,7 @@ test("gating meter: matched-yield brackets, gain, headroom, top-3 spread and the
 test("header OSF tag and drawer provenance carry the erratum status; drawer shows full run ids and hashes", () => {
   assert.match(R.erratumShort(), /^erratum \d+ (pending|approved)/);
   assert.ok(R.osfTag(bench).includes(R.OSF_ERRATUM), "full status in the tag's title");
-  assert.match(T(R.osfTag(bench)), /OSF 4r79m · erratum 1 pending/);
+  assert.match(T(R.osfTag(bench)), /OSF 4r79m · erratum 1 approved/);
   const p = R.provenanceRows(bench, build, man);
   assert.ok(p.includes(R.OSF_ERRATUM));
   for (const v of [bench.provenance.confirm_run_id, bench.provenance.confirm_git_sha, bench.provenance.config_sha256, bench.provenance.recompute_run_id,

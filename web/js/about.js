@@ -51,7 +51,7 @@ const CHAPTERS = [
   { idx: "02", title: "Causality wall & 12 ms delay bridge", badge: "3.6° PER MS AT 10 Hz", cap: "Past samples are known; the kernel must forecast across D_tot = 12 ms into the unknown future." },
   { idx: "03", title: "12-stage fixed-point C11 pipeline", badge: "INT64 · ZERO HEAP", cap: "Deterministic integer arithmetic; SHA-256 bit-identical across C, Python ctypes, and WebAssembly." },
   { idx: "04", title: "Held-out 7-method precision race", badge: "40 TEST SUBJECTS · S3", cap: "Shared amplitude gate, Oz − mean(TP9, TP10). Toggle 10 ms vs 0 ms to see PHASELOCK shift from rank 5 to 6." },
-  { idx: "05", title: "Phase rose comparison & verdicts", badge: "H1a LOSS · H1b LOSS", cap: "Both pre-registered hypotheses failed and are reported as measured (OSF 4r79m, erratum 1 pending)." },
+  { idx: "05", title: "Phase rose comparison & verdicts", badge: "H1a LOSS · H1b LOSS", cap: "Both pre-registered hypotheses failed and are reported as measured (OSF 4r79m, erratum 1 approved 2026-11-30)." },
   { idx: "06", title: "Matched-yield gating gain vs top-3 spread", badge: "YIELD ≈ 0.34", cap: "8.2° amplitude-gate gain and 6.0° oracle headroom both exceed the 2.1° spread among the top three estimators." }
 ];
 

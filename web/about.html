@@ -43,7 +43,7 @@
 <main>
   <section class="intro">
     <div class="intro-inner">
-      <p class="eyebrow">Pre-registered OSF 4r79m (erratum 1 pending) &middot; OpenNeuro ds004148 &middot; 40 held-out subjects</p>
+      <p class="eyebrow">Pre-registered OSF 4r79m (erratum 1 approved 2026-11-30) &middot; OpenNeuro ds004148 &middot; 40 held-out subjects</p>
       <h1>Why catching the trough of a brainwave is harder than it looks&mdash;and what a 40-subject blind test revealed.</h1>
       <p class="lede">PHASELOCK is an open, leakage-free benchmark of seven causal alpha-trough triggering algorithms paired with a deterministic, fixed-point C11 kernel running live in WebAssembly. Scroll through the physics, the kernel architecture, and the honest held-out findings before opening the live oscilloscope.</p>
       <div class="stat-strip">
@@ -98,7 +98,7 @@
       <article class="chapter" data-step="3">
         <p class="ch-tag"><span class="num">04</span> Pre-Registered Blind Benchmark</p>
         <h2>Seven methods. Forty held-out subjects. One shared gate.</h2>
-        <p>Before opening any test data, the protocol (<span class="mono">SPEC v0.4</span>, frozen hash <span class="mono">80db4f10</span>) was filed at <strong>OSF 4r79m (erratum 1 pending)</strong>. Twenty development subjects tuned the grids; forty held-out test subjects were scored once&mdash;calibrating on Session <span class="mono">S1</span> and scoring Session <span class="mono">S3</span> a month later against a 5-filter zero-phase ground truth (<span class="mono">GT2</span>).</p>
+        <p>Before opening any test data, the protocol (<span class="mono">SPEC v0.4</span>, frozen hash <span class="mono">80db4f10</span>) was filed at <strong>OSF 4r79m (erratum 1 approved 2026-11-30)</strong>. Twenty development subjects tuned the grids; forty held-out test subjects were scored once&mdash;calibrating on Session <span class="mono">S1</span> and scoring Session <span class="mono">S3</span> a month later against a 5-filter zero-phase ground truth (<span class="mono">GT2</span>).</p>
         <p>Every method received the exact same byte-identical shared amplitude gate (<span class="mono">pl_gate_schedule</span>) and latency compensation. At the registered <strong>10 ms</strong> cell, <strong>Burg-AR (26.96&deg;)</strong> and <strong>c-ecHT (27.10&deg;)</strong> led in a descriptive tie, while <strong>PHASELOCK placed 5th of 7 (31.78&deg;)</strong>.</p>
         <div class="fact-box">
           <strong>Latency nuance:</strong> From 0 to 20 ms, the six baselines lose <strong>4.0&deg; to 6.7&deg;</strong> (yield not matched; <span class="mono">&sigma; = 3 ms</span> jitter adds 1.1&deg; to 2.0&deg; at 10 ms). PHASELOCK alone got worse at 0 ms (<strong>33.97&deg;, rank 6 of 7</strong>; all methods were tuned at 10 ms). Toggle <strong>10 ms / 0 ms</strong> on the stage to watch the ranks shift.
@@ -120,7 +120,7 @@
             <p class="vdesc">More wrong-half-cycle pulses on the forehead proxy channel (<span class="mono">Fpz &minus; mean(TP9, TP10)</span>, matched S1 trigger count). 95% interval (one-sided 97.5% bounds): <strong>0.4 to 2.1 pp worse</strong> (p = 0.998; lower error on 10 of 40 subjects).</p>
           </div>
         </div>
-        <p class="fine"><strong>OSF 4r79m (erratum 1 pending, submitted 2026-11-30):</strong> corrects the T9 amplitude-SNR floor wording (31&ndash;34 dB stated vs 53&ndash;64 dB measured), updates the +8 fractional-bit bound table, fixes an off-by-one in the HL confidence bound, and marks the late DCD-RLS vs Yule-Walker dev ablation exploratory. No hypothesis, frozen config, or verdict flag changed.</p>
+        <p class="fine"><strong>OSF 4r79m (erratum 1 approved 2026-11-30):</strong> corrects the T9 amplitude-SNR floor wording (31&ndash;34 dB stated vs 53&ndash;64 dB measured), updates the +8 fractional-bit bound table, fixes an off-by-one in the HL confidence bound, and marks the late DCD-RLS vs Yule-Walker dev ablation exploratory. No hypothesis, frozen config, or verdict flag changed.</p>
       </article>
 
       <article class="chapter" data-step="5">
