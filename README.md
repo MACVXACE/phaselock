@@ -1,5 +1,9 @@
 # Causal alpha-trough trigger benchmark (7 methods), with the PHASELOCK fixed-point kernel
 
+**Plain-English summary:** closed-loop brain stimulation has to fire at a precise point of the alpha brain rhythm. This repository compares 7 causal methods for that timing on replayed public EEG under one pre-registered protocol, including the author's own fixed-point method, PHASELOCK.
+
+**[Live benchmark demo](https://macvxace.github.io/phaselock/)** · **[OSF pre-registration](https://osf.io/4r79m)** · [Erratum 1](docs/OSF_ERRATUM_1.md) · [AI assistance](#ai-assistance)
+
 > **Result: our method lost.** On the single held-out test run (40 subjects, OSF pre-registration [osf.io/4r79m](https://osf.io/4r79m); erratum 1 approved 2026-11-30), PHASELOCK was **4.2° worse** than calibrated ecHT (Hodges–Lehmann; 95% interval from one-sided 97.5% bounds: 3.5° to 5.0° worse; better on 1 of 40 subjects) and ranked **5th of 7** methods. Its own conformal gate was also worse than a plain amplitude gate (H1b: forehead proxy channel, matched S1 trigger count; 1.2 percentage points more wrong-half-cycle pulses). Both outcomes were pre-registered as possible and are reported as measured.
 
 What this repository is:
@@ -18,7 +22,7 @@ What this repository is:
 | 6 | Fourier (CL-phase port) | 36.17° | 0.218 | 10.6% |
 | 7 | ETP (CL-phase port) | 39.88° | 0.328 | 12.3% |
 
-Source: `benchmarks/results/20261129T193734Z_bf4a88f_80db4f10_test_confirm/` (`always_reported.json`, `per_subject.csv`). Corrected confidence bounds (an off-by-one fixed after the jury review; no flag changed): `benchmarks/results/20261130T020530Z_edd623b_80db4f10_stats_recompute/`.
+Source: `benchmarks/results/20261129T193734Z_bf4a88f_80db4f10_test_confirm/` (`always_reported.json`, `per_subject.csv`). Corrected confidence bounds (an off-by-one fixed after the AI-agent review described under [AI assistance](#ai-assistance); no flag changed): `benchmarks/results/20261130T020530Z_edd623b_80db4f10_stats_recompute/`.
 
 **Descriptive findings that do not depend on which estimator wins** (same files):
 - **Gating, at matched yield (PHASELOCK lane only):** at the same trigger rate (yield ≈ 0.34), random gating gives 40.0°, the shared amplitude gate 31.8°, and an oracle gate that knows the true future amplitude 25.8°. The plain amplitude gate is 8.2° better than chance, with 6° of headroom left; both exceed the 2.1° spread among the top three estimators. Without matching, every method improves by 5.5–8.5° when gated, but the gate also roughly halves yield (c-ecHT 0.74 → 0.40), so that unmatched gain is not a fair comparison. Part of any gating gain may come from ground-truth phase being more reliable at high amplitude.
@@ -60,6 +64,10 @@ Every data read through the harness API (`phaselock.data`) is appended to `data/
 - `src/py/phaselock/` — bindings, data access, ground truth, baselines, gate, statistics
 - `benchmarks/` — tuning, confirmatory, T9 fidelity and latency scripts; `results/` holds every run
 - `SPEC.md` (v0.4, filed on OSF), `DESIGN.md`, `docs/GATE_LOG.md` (every decision and deviation), `docs/EXTERNAL_AUDIT_GATE_*.md`
+
+## AI assistance
+
+Claude (Anthropic) was used for code, tests, analysis scripts and drafting documents. The "jury" scores, "Gate" approvals and "external audit packets" in `docs/GATE_LOG.md` and `docs/EXTERNAL_AUDIT_GATE_*.md` record reviews by AI agent roles, defined under `.claude/agents/` in the git history from commit `1daa508`; "founder" in those files means the author. The pre-registration, the held-out run and every number in this README come from the committed result folders listed above, which the author checked.
 
 ## Data and licences
 - EEG: OpenNeuro **ds004148** v1.0.1 (Wang et al., *Sci. Data* 2022), **CC0**. Not redistributed here; fetched by the scripts.
