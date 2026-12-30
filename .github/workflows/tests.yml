@@ -1,0 +1,43 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Install Python packages
+        run: python -m venv .venv && .venv/bin/pip install -q -r requirements.txt
+      - name: Install Emscripten
+        run: |
+          git clone -q --depth 1 --branch 7.0.1 https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 7.0.1
+          "$RUNNER_TEMP/emsdk/emsdk" activate 7.0.1
+          echo "$RUNNER_TEMP/emsdk/upstream/emscripten" >> "$GITHUB_PATH"
+      # Same commit as benchmarks/configs/vendor_pins.json.
+      - name: Fetch the pinned c-ecHT code
+        run: |
+          git clone -q https://github.com/eosmers/cecHT vendor/cecHT
+          git -C vendor/cecHT checkout -q 75cc65b29fe8afa43310baad7179fcc0867507cf
+      - name: C tests, Python and WASM bit-exactness
+        run: make check
+      # The two deselected tests read data/meta/ids.txt, which only exists after the OpenNeuro download.
+      - name: Harness tests that need no EEG download
+        run: >-
+          .venv/bin/python -m pytest tests -q -rs --ignore=tests/kernel
+          --deselect tests/test_leakage.py::test_split_disjoint_and_complete
+          --deselect tests/test_leakage.py::test_split_reproducible
+      - name: Web tests against the committed site
+        run: node --test tests/web/*.test.mjs
