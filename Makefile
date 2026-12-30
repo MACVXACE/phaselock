@@ -4,6 +4,8 @@ HDR     := $(wildcard src/kernel/*.h)
 WARN    := -Wall -Wextra -Wconversion -Werror
 CFLAGS  := -O2 -std=c11 $(WARN)
 SANFLAGS:= -O1 -g -std=c11 $(WARN) -fsanitize=address,undefined -fno-sanitize-recover=undefined -ftrapv -fno-omit-frame-pointer
+# glibc hides M_PI and M_E under -std=c11; the C tests use both, the kernel uses neither.
+TESTDEFS:= -D_DEFAULT_SOURCE
 PY      := .venv/bin/python
 TESTS   := test_stages test_kernel
 LIB     := build/libphaselock.dylib
@@ -12,7 +14,7 @@ LIB     := build/libphaselock.dylib
 lib: $(LIB)
 $(LIB): $(SRC) $(HDR)
 	@mkdir -p build
-	$(CC) $(CFLAGS) -fPIC -dynamiclib -o $@ $(SRC)
+	$(CC) $(CFLAGS) -fPIC -shared -o $@ $(SRC)
 
 cfgs:
 	@mkdir -p build
@@ -24,10 +26,10 @@ check-src:
 
 build/%.san: tests/c/%.c $(SRC) $(HDR) tests/c/pl_test.h
 	@mkdir -p build
-	$(CC) $(SANFLAGS) -o $@ $< $(SRC) -lm
+	$(CC) $(SANFLAGS) $(TESTDEFS) -o $@ $< $(SRC) -lm
 build/%.rel: tests/c/%.c $(SRC) $(HDR) tests/c/pl_test.h
 	@mkdir -p build
-	$(CC) $(CFLAGS) -o $@ $< $(SRC) -lm
+	$(CC) $(CFLAGS) $(TESTDEFS) -o $@ $< $(SRC) -lm
 
 test: check-src cfgs $(foreach t,$(TESTS),build/$(t).san build/$(t).rel)
 	@set -e; for t in $(TESTS); do echo "== $$t (ASan+UBSan+ftrapv)"; ./build/$$t.san; echo "== $$t (release)"; ./build/$$t.rel; done

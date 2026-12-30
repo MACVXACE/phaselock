@@ -182,7 +182,7 @@ static void test_word_length(void) {
       pl_process_sample(&s, x);
     }
     pl_get_probe(&s, &pr);
-    char nm[16]; snprintf(nm, sizeof nm, "stress%d", scen);
+    char nm[24]; snprintf(nm, sizeof nm, "stress%d", scen);
     CHECK(bound_check(nm, &pr, 13) == 0);
     printf("  T13 %s: n_u_sat=%u n_e_sat=%u n_w_clamp=%u\n", nm, pr.n_u_sat, pr.n_e_sat, pr.n_w_clamp);
     CHECK(pr.n_u_sat > 0);
