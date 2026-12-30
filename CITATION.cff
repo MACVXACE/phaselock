@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this benchmark or the PHASELOCK kernel, please cite it as below."
+type: software
+title: "Causal alpha-trough trigger benchmark (7 methods), with the PHASELOCK fixed-point kernel"
+abstract: >-
+  An open, pre-registered benchmark of seven causal methods that predict the phase of the alpha
+  rhythm (8-12 Hz) and decide when to fire a stimulus at the alpha trough, on replayed public EEG,
+  with an integer-only C11 kernel that is bit-identical across C, Python and WebAssembly. On the
+  held-out test run (40 subjects), PHASELOCK was 4.2 degrees worse than calibrated ecHT and ranked
+  5th of 7 methods.
+authors:
+  - family-names: Bajpai
+    given-names: Varun
+    orcid: "https://orcid.org/0009-0008-3604-7579"
+version: 1.0.0
+date-released: "2026-12-06"
+license: MIT
+repository-code: "https://github.com/MACVXACE/phaselock"
+url: "https://macvxace.github.io/phaselock/"
+identifiers:
+  - type: url
+    value: "https://osf.io/4r79m"
+    description: OSF pre-registration
+keywords:
+  - EEG
+  - alpha rhythm
+  - phase estimation
+  - closed-loop stimulation
+  - pre-registration
+  - fixed-point arithmetic
